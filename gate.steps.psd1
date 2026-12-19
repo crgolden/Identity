@@ -17,7 +17,6 @@
         }
     }
     Steps       = @(
-        @{ Name = 'Regenerate lock files and push'; Delivery = $true }
         @{ Name = 'Install SonarQube Cloud scanner'; Tool = 'dotnet-sonarscanner'; Inputs = @('*') }
         @{ Name = 'Install dotnet-coverage'; Tool = 'dotnet-coverage'; Inputs = @('*') }
         @{ Name = 'Restore local tools'; Run = @('dotnet', 'tool', 'restore'); Inputs = @('dotnet-tools.json'); Always = $true }
@@ -44,7 +43,7 @@
             Name   = 'Build with dotnet'
             Sonar  = 'build'
             Inputs = @('*')
-            Run    = @('dotnet', 'build', '--no-incremental', '--configuration', 'Release', '/p:RestoreLockedMode=true', '-warnaserror')
+            Run    = @('dotnet', 'build', '--no-incremental', '--configuration', 'Release', '-warnaserror')
         }
         @{
             Name   = 'ReSharper inspection (jb inspectcode)'

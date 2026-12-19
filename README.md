@@ -133,7 +133,7 @@ with `ASPNETCORE_ENVIRONMENT=CI` and the settings above pointing at a `*Test` da
 
 ```powershell
 dotnet tool restore
-dotnet build --no-incremental --configuration Release /p:RestoreLockedMode=true -warnaserror
+dotnet build --no-incremental --configuration Release -warnaserror
 dotnet jb inspectcode Identity.slnx --no-build -e=WARNING --output=inspectcode.sarif
 dotnet test --project Identity.Tests.Unit --no-build --configuration Release -- --filter-trait "Category=Unit"
 sqlpackage /Action:Publish /SourceFile:Identity.Data/bin/Release/Identity.Data.dacpac /TargetConnectionString:"<test database>"

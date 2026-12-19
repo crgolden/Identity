@@ -539,11 +539,9 @@ Every job runs on `ubuntu-latest` with `pwsh` as the default shell. A browser on
 
 ### Build job (`ubuntu-latest`)
 
-A first job regenerates `packages.lock.json` on a Dependabot pull request; the build job follows it.
-
 1. Set up Java 21 (SonarCloud scanner), .NET 11, Node.js (for `@crgolden/modules`'s `publish-bdd-results`); restore the NuGet cache and the local tools.
 2. Begin SonarCloud scan.
-3. `dotnet build --no-incremental --configuration Release /p:RestoreLockedMode=true -warnaserror`: builds all projects including the `.dacpac`.
+3. `dotnet build --no-incremental --configuration Release -warnaserror`: builds all projects including the `.dacpac`.
 4. ReSharper `jb inspectcode`; any result fails the job.
 5. Run unit tests under `coverlet` (OpenCover); write `coverage.opencover.xml`.
 6. Deploy the `.dacpac` to the E2E test database with `SqlPackage`, using the SQL login in the workflow's secrets. The build job performs no Azure login.

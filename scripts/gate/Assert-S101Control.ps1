@@ -19,7 +19,7 @@ $named = @()
 [IO.File]::WriteAllBytes($BackupPath, $projectBytes)
 try {
     [IO.File]::WriteAllText($project, ($projectText -replace $includePattern))
-    $controlLog = (dotnet build "$project" --configuration Release /p:RestoreLockedMode=true 2>&1 | Out-String)
+    $controlLog = (dotnet build "$project" --configuration Release 2>&1 | Out-String)
     $named = @($expectedNames | Where-Object { $controlLog -match ("S101[^\r\n]*'" + $_ + "'") })
 }
 finally {
