@@ -13,7 +13,9 @@ using Serilog.Events;
 [Trait("Category", "Unit")]
 public class DuendeAuthorizeNoticeTests
 {
-    public static TheoryData<string> AuthorizeSourceContexts => new(DuendeAuthorizeNotice.AuthorizeSourceContexts);
+    public static TheoryData<string> AuthorizeSourceContexts => new(
+        DuendeAuthorizeNotice.AuthorizeEndpointSourceContext,
+        DuendeAuthorizeNotice.AuthorizeCallbackEndpointSourceContext);
 
     [Theory]
     [MemberData(nameof(AuthorizeSourceContexts))]
