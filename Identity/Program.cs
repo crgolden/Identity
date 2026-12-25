@@ -92,6 +92,7 @@ try
                 .ReadFrom.Services(serviceProvider)
                 .Enrich.WithProperty(nameof(IHostEnvironment.ApplicationName), applicationName)
                 .Filter.ByExcluding(DuendeLicenseNotice.IsNoLicenseConfiguredNotice)
+                .Filter.ByExcluding(DuendeAuthorizeNotice.IsRequestValidationNotice)
                 .WriteTo.Elasticsearch(
                     [elasticsearchNode],
                     elasticsearchSinkOptions =>
@@ -212,6 +213,7 @@ try
                 openIdConnectOptions.SignInScheme = IdentityConstants.ExternalScheme;
                 openIdConnectOptions.ClientId = googleClientId;
                 openIdConnectOptions.ClientSecret = googleClientSecret;
+                openIdConnectOptions.SkipUnrecognizedRequests = true;
             }).Services
         .AddScoped<IAvatarService, GravatarService>()
         .Configure<ReCAPTCHAOptions>(recaptchaOptions =>

@@ -128,6 +128,18 @@ jobs:
           NuGetPackageSourceCredentials_GitHub: Username=${{ github.actor }};Password=${{ secrets.PACKAGES_READ_TOKEN }}
         run: dotnet build --no-incremental --configuration Release -warnaserror
 
+      - name: Package the walker
+        if: github.event_name != 'pull_request'
+        run: tar -czf walker.tar.gz -C Identity.Tests.E2E/bin/Release/net11.0 .
+
+      - name: Upload the walker for its publish job
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: walker
+          path: walker.tar.gz
+          if-no-files-found: error
+
       - name: ReSharper inspection (jb inspectcode)
         run: |
           dotnet jb inspectcode Identity.slnx --no-build -e=WARNING --output=inspectcode.sarif
@@ -476,6 +488,39 @@ jobs:
           app-name: ${{ vars.AZURE_WEBAPP_NAME }}
           slot-name: 'Production'
           package: .
+
+  publish-walker:
+    name: Publish the walker for the deployed app
+    runs-on: ubuntu-latest
+    needs: deploy
+    concurrency:
+      group: synthetic-walker
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write #This is required for creating the release and uploading its asset
+
+    steps:
+      - name: Download the walker from build job
+        uses: actions/download-artifact@v7
+        with:
+          name: walker
+
+      - name: Publish the walker build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEPLOYED_COMMIT: ${{ github.sha }}
+        run: |
+          gh release view walker --json tagName
+          if ($LASTEXITCODE -ne 0) {
+            gh release create walker --target $env:DEPLOYED_COMMIT --prerelease --title 'Synthetic walker' --notes "Built from $env:DEPLOYED_COMMIT"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gh release upload walker walker.tar.gz --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit walker --notes "Built from $env:DEPLOYED_COMMIT"
+          exit $LASTEXITCODE
 
   mutation:
     name: Mutation testing

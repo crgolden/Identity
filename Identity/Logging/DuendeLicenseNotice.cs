@@ -1,6 +1,5 @@
 namespace Identity.Logging;
 
-using Serilog.Core;
 using Serilog.Events;
 
 internal static class DuendeLicenseNotice
@@ -22,10 +21,7 @@ internal static class DuendeLicenseNotice
 
     public static bool IsNoLicenseConfiguredNotice(LogEvent logEvent)
     {
-        if (!string.Equals(
-                ScalarPropertyOrNull(logEvent, Constants.SourceContextPropertyName),
-                LicenseValidatorSourceContext,
-                StringComparison.Ordinal))
+        if (!string.Equals(logEvent.SourceContextOrNull(), LicenseValidatorSourceContext, StringComparison.Ordinal))
         {
             return false;
         }
@@ -34,17 +30,6 @@ internal static class DuendeLicenseNotice
 
         return eventName is not null
                && NoLicenseConfiguredEventNames.Contains(eventName, StringComparer.Ordinal);
-    }
-
-    private static string? ScalarPropertyOrNull(LogEvent logEvent, string propertyName)
-    {
-        if (!logEvent.Properties.TryGetValue(propertyName, out var property)
-            || property is not ScalarValue { Value: string value })
-        {
-            return null;
-        }
-
-        return value;
     }
 
     private static string? EventNameOrNull(LogEvent logEvent)

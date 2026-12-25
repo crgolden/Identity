@@ -541,7 +541,7 @@ Every job runs on `ubuntu-latest` with `pwsh` as the default shell. A browser on
 
 1. Set up Java 21 (SonarCloud scanner), .NET 11, Node.js (for `@crgolden/modules`'s `publish-bdd-results`); restore the NuGet cache and the local tools.
 2. Begin SonarCloud scan.
-3. `dotnet build --no-incremental --configuration Release -warnaserror`: builds all projects including the `.dacpac`.
+3. `dotnet build --no-incremental --configuration Release -warnaserror`: builds all projects including the `.dacpac`. Except on a pull request, package the walker from that build.
 4. ReSharper `jb inspectcode`; any result fails the job.
 5. Run unit tests under `coverlet` (OpenCover); write `coverage.opencover.xml`.
 6. Deploy the `.dacpac` to the E2E test database with `SqlPackage`, using the SQL login in the workflow's secrets. The build job performs no Azure login.
@@ -563,7 +563,13 @@ The database is always deployed before the application to ensure schema readines
 
 ### Synthetic walker (`ubuntu-latest`, scheduled, separate workflow)
 
-`synthetic.yml` builds `Identity.Tests.E2E` and runs the `Category=Walker` suite against the deployed site (`WALKER_BASE_URL` → `WalkerBaseUrl`), signing in by passkey as a member account and then as an admin, then uploads the TRX and Playwright artifacts. It is never a merge gate. It runs twice daily on `schedule`, plus `workflow_dispatch` with optional seed and step-budget inputs, under `concurrency: synthetic-walker`.
+`synthetic.yml` downloads the walker the deploy workflow published (`walker.tar.gz` on the `walker` release) and runs its `Category=Walker` suite against the deployed site (`WALKER_BASE_URL` → `WalkerBaseUrl`), signing in by passkey as a member account and then as an admin, then uploads the TRX and Playwright artifacts. It is never a merge gate. It runs twice daily on `schedule`, plus `workflow_dispatch` with optional seed and step-budget inputs, under `concurrency: synthetic-walker`.
+
+**A walk never restores, builds or audits a package.** It answers one question, whether the deployed app works, so a new package advisory or a feed outage cannot fail it. The build job packages the walker straight after compiling it, before any test writes a result beside it, and `publish-walker` puts that package on the release once the deploy has succeeded, so the walker always comes from the commit that is running. The publish job shares the walk's concurrency group, so a walk never downloads a half-replaced file. The release and its asset are public, like the source.
+
+### Publish walker job (`ubuntu-latest`, after deploy)
+
+Uploads the build job's `walker.tar.gz` to the `walker` release, replacing the previous one, and records the deployed commit in the release notes. It creates the release when there is none.
 
 ### Mutation job (`ubuntu-latest`)
 

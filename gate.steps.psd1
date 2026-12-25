@@ -45,6 +45,7 @@
             Inputs = @('*')
             Run    = @('dotnet', 'build', '--no-incremental', '--configuration', 'Release', '-warnaserror')
         }
+        @{ Name = 'Package the walker'; Delivery = $true }
         @{
             Name   = 'ReSharper inspection (jb inspectcode)'
             Needs  = @('Build with dotnet', 'Restore local tools')
@@ -133,7 +134,7 @@
                 'dotnet test --project Identity.Tests.Integration --no-build --configuration Release -- --filter-trait Category=Integration --report-xunit-trx --report-xunit-trx-filename integration-tests.trx --results-directory=Identity.Tests.Integration/bin/Release/net11.0/TestResults',
                 '-f', 'xml', '-o', 'coverage-integration.xml', '-s', 'coverage.settings.xml'
             )
-            Check       = @{ Trx = 'Identity.Tests.Integration\bin\Release\net11.0\TestResults\integration-tests.trx'; Floor = 27 }
+            Check       = @{ Trx = 'Identity.Tests.Integration\bin\Release\net11.0\TestResults\integration-tests.trx'; Floor = 28 }
         }
         @{ Name = 'Run load tests'; Delivery = $true }
         @{ Name = 'dotnet publish'; Delivery = $true }
@@ -147,6 +148,7 @@
         @{ Name = 'Fail on open Sonar issues'; Sonar = 'issues'; Needs = @('End Sonar analysis'); Inputs = @('*') }
         @{ Name = 'Deploy database'; Delivery = $true }
         @{ Name = 'Run the app on .NET 11'; Delivery = $true }
+        @{ Name = 'Publish the walker build'; Delivery = $true }
         @{
             Name     = 'Run Stryker mutation tests'
             Mutation = @{ Folder = 'Identity'; Config = 'stryker-config.json'; Output = 'Identity\StrykerOutput\gate'; Dashboard = $true }

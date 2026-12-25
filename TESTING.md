@@ -80,7 +80,7 @@ one setting that gates origin validation.
 written to run against a **deployed** target. The walker skips when `WalkerBaseUrl` is unset, but it still
 inflates an unfiltered total, so **the E2E tier alone is the count to compare** against the last green run.
 The gate asserts a floor per tier: the E2E floor is `executedTestFloor` in
-`Identity.Tests.E2E/e2e-settings.json`, and **27** Integration tests (`gate.steps.psd1`). The gate's
+`Identity.Tests.E2E/e2e-settings.json`, and **28** Integration tests (`gate.steps.psd1`). The gate's
 `scripts/gate/Assert-E2eFloor.ps1` and CI's "Assert E2E executed at least its floor" step read that one file, and both also require one `testCaseFinished` per floor scenario in the Cucumber
 messages report, whose path both derive from `reqnroll.json`. A run that executes fewer fails, and a floor changes
 only in the same edit that deliberately adds or removes a scenario or test.
@@ -141,8 +141,9 @@ menus. Every action is read-only — Identity is the fleet's authentication auth
 writes to it.
 
 It is gated by `[Trait("Category", "Walker")]`, which CI's `Category=E2E` filter does not match, and it skips
-entirely unless `WalkerBaseUrl` is set. It runs on the schedule in `.github/workflows/synthetic.yml` and is
-**never a merge gate**.
+entirely unless `WalkerBaseUrl` is set. It runs on the schedule in `.github/workflows/synthetic.yml`, from the build
+the deploy workflow published ([ARCHITECTURE.md § CI/CD Pipeline](ARCHITECTURE.md#cicd-pipeline)), and is
+**never a merge gate**. A walker fix reaches the scheduled walk when it deploys.
 
 | Variable | Meaning |
 |---|---|
@@ -1431,6 +1432,19 @@ effect.
 generated name. It fails if the predicate is ever rewritten to match on the numeric id, which is a
 generated hash that Duende can change between package versions without changing the event.
 
+`Identity.Logging.DuendeAuthorizeNotice.IsRequestValidationNotice` is the second exclusion in that chain. Duende's
+two authorize endpoints log the fixed text `Request validation failed` at Error for every refused request, a replayed
+one-time sign-in request included, and the text names neither the client nor the reason. The reason is in Duende's
+`tokenservice.token_issued` metric (`error`, `client`) and on the `identity.error.oidc` span, so the line is dropped.
+
+| Behavior | File | Test |
+|---|---|---|
+| The notice is dropped from each authorize endpoint | `Logging/DuendeAuthorizeNoticeTests.cs` | `IsRequestValidationNotice_DropsTheNoticeFromEachAuthorizeEndpoint` |
+| Any other error from those endpoints is kept | `Logging/DuendeAuthorizeNoticeTests.cs` | `IsRequestValidationNotice_KeepsEveryOtherErrorFromTheSameEndpoint` |
+| The same text from another logger is kept | `Logging/DuendeAuthorizeNoticeTests.cs` | `IsRequestValidationNotice_KeepsTheSameMessageFromAnotherSource` |
+| The shipped Duende assembly still defines both endpoints | `Logging/DuendeAuthorizeNoticeTests.cs` | `TheShippedIdentityServerAssembly_StillDefinesEachFilteredEndpoint` |
+| The shipped Duende assembly still carries the text | `Logging/DuendeAuthorizeNoticeTests.cs` | `TheShippedIdentityServerAssembly_StillLogsTheDroppedMessage` |
+
 ---
 
 ## 15. Root & Utility Pages
@@ -1471,6 +1485,7 @@ flowchart TD
 | GET /Error: reference is the failed request's trace | `Pages/ErrorTests.cs` | `OnGetAsync_ErrorMessageWithActivityId_ShowsTheFailingRequestsActivityId` |
 | GET /Error: "Continue to {client}" link | `Pages/ErrorTests.cs` | `OnGetAsync_ErrorMessageWithoutClientId_NeverQueriesTheClientStore`, `OnGetAsync_EnabledClientWithClientUri_LinksToTheClientUri`, `OnGetAsync_EnabledClientWithoutClientUri_LinksToItsRedirectOrigin`, `OnGetAsync_ClientRedirectingToTwoOrigins_HasNoClientLink`, `OnGetAsync_DisabledClient_HasNoClientLink`, `OnGetAsync_UnknownClient_HasNoClientLink` |
 | GET /connect/authorize/callback with an unknown sign-in request: the error page links back to the client | `Identity.Tests.Integration/ErrorPageTests.cs` | `AuthorizeCallback_UnknownSignInRequest_ErrorPageOffersToContinueToTheClient` |
+| Google's callback path with no sign-in in progress: the handler leaves the request alone instead of throwing | `Identity.Tests.Integration/GoogleCallbackTests.cs` | `GoogleCallback_WithNoSignInInProgress_IsLeftToTheRestOfThePipeline` |
 | GET /Error: ShowRequestId property | `Pages/ErrorTests.cs` | `ShowRequestId_NullEmptyOrLineBreaksOnly_IsFalse`, `ShowRequestId_SpacesOnly_IsFalse`, `ShowRequestId_NullCharacterOnly_IsTrue`, `ShowRequestId_RequestId_IsTrue`, `ShowRequestId_OverlongValue_IsTrue`, `ShowRequestId_PunctuatedValue_IsTrue` |
 
 ### Home page ids
@@ -1753,7 +1768,7 @@ The CI `mutation` job runs on every push, on manual dispatch, and on pull reques
 
 The `mutation` job does **not** depend on (`needs:`) the `build` job, and does not build first: Stryker builds `Identity.Tests.Unit.csproj` itself, in Debug, during its initial test run, so a prior Release build is discarded work and `needs: build` would buy nothing.
 
-**Every job that restores Identity needs the `crgolden` GitHub Packages credential** (`NuGetPackageSourceCredentials_GitHub` from `PACKAGES_READ_TOKEN`), because `Identity` and every `Identity.Tests.*` project reference the `Shared` package from that feed. A job without it fails at restore with `NU1301 ... 401 (Unauthorized)`, and in `synthetic.yml` that failure means the walk never runs.
+**Every job that restores Identity needs the `crgolden` GitHub Packages credential** (`NuGetPackageSourceCredentials_GitHub` from `PACKAGES_READ_TOKEN`), because `Identity` and every `Identity.Tests.*` project reference the `Shared` package from that feed. A job without it fails at restore with `NU1301 ... 401 (Unauthorized)`. `synthetic.yml` restores nothing and needs no such credential.
 
 ---
 
