@@ -172,7 +172,7 @@ public class RolesTests
         var model = new Roles(um.Object) { Resources = [RoleName] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingUserId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingUserId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -188,7 +188,7 @@ public class RolesTests
         var model = new Roles(um.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingUserId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingUserId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

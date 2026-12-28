@@ -58,7 +58,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object)
         {
             Resources = [new ClientScope { Id = 0, Scope = IdentityServerConstants.StandardScopes.Profile }],
@@ -99,7 +99,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object) { Resources = [] };
 
         // Act
@@ -118,7 +118,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object)
         {
             Resources = [new ClientScope { Id = ExistingEntityId, Scope = IdentityServerConstants.StandardScopes.Profile }],
@@ -176,7 +176,7 @@ public class ScopesTests
         var model = new Scopes(ctx.Object) { Resources = [new ClientScope { Id = ExistingEntityId, Scope = IdentityServerConstants.StandardScopes.OpenId }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -193,7 +193,7 @@ public class ScopesTests
         var model = new Scopes(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

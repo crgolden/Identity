@@ -22,6 +22,7 @@
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\AlwaysPassCAPTCHAService.cs" Link="Host\AlwaysPassCAPTCHAService.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\E2ESettings.cs" Link="Host\E2ESettings.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\EmailCaptureSender.cs" Link="Host\EmailCaptureSender.cs" />
+    <Compile Include="..\Identity.Tests.E2E\Infrastructure\EntryPointStoppedHost.cs" Link="Host\EntryPointStoppedHost.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\FakeExternalAuthenticationHandler.cs" Link="Host\FakeExternalAuthenticationHandler.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\FakeGoogleClaims.cs" Link="Host\FakeGoogleClaims.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\FakeGoogleSchemeProvider.cs" Link="Host\FakeGoogleSchemeProvider.cs" />
@@ -30,6 +31,7 @@
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\NullAvatarService.cs" Link="Host\NullAvatarService.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\OidcStandardConstants.cs" Link="Host\OidcStandardConstants.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\RecordingCommandInterceptor.cs" Link="Host\RecordingCommandInterceptor.cs" />
+    <Compile Include="..\Identity.Tests.E2E\Infrastructure\RecordingEventSink.cs" Link="Host\RecordingEventSink.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\ServiceBusConstants.cs" Link="Host\ServiceBusConstants.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\TestDatabaseContract.cs" Link="Host\TestDatabaseContract.cs" />
     <Compile Include="..\Identity.Tests.E2E\Infrastructure\TestDatabaseContractConstants.cs" Link="Host\TestDatabaseContractConstants.cs" />
@@ -45,9 +47,9 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="Shared" Version="2.0.0" />
-    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.37.0.15768">
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -56,7 +58,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
-    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.3" />
+    <PackageReference Include="xunit.v3.mtp-v2" Version="4.0.4" />
   </ItemGroup>
 
   <ItemGroup>

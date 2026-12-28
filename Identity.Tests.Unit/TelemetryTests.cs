@@ -20,6 +20,9 @@ public sealed class TelemetryTests : IDisposable
             [Telemetry.Metrics.GrantsRevokedCounterName] = _harness.Descriptions.GrantsRevokedDescription,
             [Telemetry.Metrics.ExceptionCounterName] = _harness.Descriptions.ExceptionDescription,
             [Telemetry.Metrics.PasskeySignInCounterName] = _harness.Descriptions.PasskeySignInDescription,
+            [Telemetry.Metrics.PasswordSignInCounterName] = _harness.Descriptions.PasswordSignInDescription,
+            [Telemetry.Metrics.AdminRequestCounterName] = _harness.Descriptions.AdminRequestDescription,
+            [Telemetry.Metrics.AccountRequestCounterName] = _harness.Descriptions.AccountRequestDescription,
         };
 
         // Act
@@ -33,7 +36,7 @@ public sealed class TelemetryTests : IDisposable
     public void ConsentGranted_EmitsCounterWithValueOne()
     {
         // Arrange
-        long captured = 0;
+        var captured = TestValues.NothingEmitted;
         using var listener = _harness.ListenTo(
             Telemetry.Metrics.ConsentGrantedCounterName,
             (value, _) => captured = value);
@@ -42,7 +45,7 @@ public sealed class TelemetryTests : IDisposable
         _harness.Telemetry.ConsentGranted(Generated.NewClientIdentifier(), [Generated.NewScopeName()], remember: true);
 
         // Assert
-        Assert.Equal(1, captured);
+        Assert.Equal(TestValues.SingleEmission, captured);
     }
 
     [Fact]
@@ -115,8 +118,8 @@ public sealed class TelemetryTests : IDisposable
     public void ConsentGranted_DoesNotEmitConsentDeniedCounter()
     {
         // Arrange
-        long grantedFired = 0;
-        long deniedFired = 0;
+        var grantedFired = TestValues.NothingEmitted;
+        var deniedFired = TestValues.NothingEmitted;
         using var grantedListener = _harness.ListenTo(
             Telemetry.Metrics.ConsentGrantedCounterName,
             (value, _) => grantedFired += value);
@@ -128,15 +131,15 @@ public sealed class TelemetryTests : IDisposable
         _harness.Telemetry.ConsentGranted(Generated.NewClientIdentifier(), [Generated.NewScopeName()], remember: false);
 
         // Assert
-        Assert.Equal(1, grantedFired);
-        Assert.Equal(0, deniedFired);
+        Assert.Equal(TestValues.SingleEmission, grantedFired);
+        Assert.Equal(TestValues.NothingEmitted, deniedFired);
     }
 
     [Fact]
     public void ConsentDenied_EmitsCounterWithValueOne()
     {
         // Arrange
-        long captured = 0;
+        var captured = TestValues.NothingEmitted;
         using var listener = _harness.ListenTo(
             Telemetry.Metrics.ConsentDeniedCounterName,
             (value, _) => captured = value);
@@ -145,7 +148,7 @@ public sealed class TelemetryTests : IDisposable
         _harness.Telemetry.ConsentDenied(Generated.NewClientIdentifier(), [Generated.NewScopeName()]);
 
         // Assert
-        Assert.Equal(1, captured);
+        Assert.Equal(TestValues.SingleEmission, captured);
     }
 
     [Fact]
@@ -202,7 +205,7 @@ public sealed class TelemetryTests : IDisposable
     public void GrantsRevoked_EmitsCounterWithValueOne()
     {
         // Arrange
-        long captured = 0;
+        var captured = TestValues.NothingEmitted;
         using var listener = _harness.ListenTo(
             Telemetry.Metrics.GrantsRevokedCounterName,
             (value, _) => captured = value);
@@ -211,7 +214,7 @@ public sealed class TelemetryTests : IDisposable
         _harness.Telemetry.GrantsRevoked(Generated.NewClientIdentifier());
 
         // Assert
-        Assert.Equal(1, captured);
+        Assert.Equal(TestValues.SingleEmission, captured);
     }
 
     [Fact]
@@ -235,7 +238,7 @@ public sealed class TelemetryTests : IDisposable
     public void GrantsRevoked_NullClientId_EmitsCounterWithNullClientIdTag()
     {
         // Arrange
-        long captured = 0;
+        var captured = TestValues.NothingEmitted;
         KeyValuePair<string, object?>[] capturedTags = [];
         using var listener = _harness.ListenTo(
             Telemetry.Metrics.GrantsRevokedCounterName,
@@ -249,7 +252,7 @@ public sealed class TelemetryTests : IDisposable
         _harness.Telemetry.GrantsRevoked(null);
 
         // Assert
-        Assert.Equal(1, captured);
+        Assert.Equal(TestValues.SingleEmission, captured);
         Assert.Contains(capturedTags, t => string.Equals(t.Key, Telemetry.Metrics.ClientIdTagName, StringComparison.Ordinal) && t.Value is null);
     }
 
@@ -326,7 +329,7 @@ public sealed class TelemetryTests : IDisposable
     public void PasskeySignIn_EmitsCounterWithValueOne()
     {
         // Arrange
-        long captured = 0;
+        var captured = TestValues.NothingEmitted;
         using var listener = _harness.ListenTo(
             Telemetry.Metrics.PasskeySignInCounterName,
             (value, _) => captured = value);
@@ -335,7 +338,7 @@ public sealed class TelemetryTests : IDisposable
         _harness.Telemetry.PasskeySignIn(succeeded: true, Generated.NewBrowserUserAgent());
 
         // Assert
-        Assert.Equal(1, captured);
+        Assert.Equal(TestValues.SingleEmission, captured);
     }
 
     [Theory]
@@ -404,6 +407,56 @@ public sealed class TelemetryTests : IDisposable
 
         // Assert
         Assert.Contains(capturedTags, t => string.Equals(t.Key, Telemetry.Metrics.SyntheticTagName, StringComparison.Ordinal) && Telemetry.Metrics.FalseLabel.Equals(t.Value));
+    }
+
+    [Fact]
+    public void SecurityCounterNames_AreTheNamesTheAlertsQuery()
+    {
+        // Arrange
+        string[] expected =
+        [
+            "identity.login.password_signins",
+            "identity.admin.requests",
+            "identity.account.requests",
+            "page",
+            "method",
+            "client_address",
+            "locked_out",
+        ];
+
+        // Act
+        string[] actual =
+        [
+            Telemetry.Metrics.PasswordSignInCounterName,
+            Telemetry.Metrics.AdminRequestCounterName,
+            Telemetry.Metrics.AccountRequestCounterName,
+            Telemetry.Metrics.PageTagName,
+            Telemetry.Metrics.MethodTagName,
+            Telemetry.Metrics.ClientAddressTagName,
+            Telemetry.Metrics.LockedOutTagName,
+        ];
+
+        // Assert
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData(true, false, Telemetry.Metrics.TrueLabel, Telemetry.Metrics.FalseLabel)]
+    [InlineData(false, true, Telemetry.Metrics.FalseLabel, Telemetry.Metrics.TrueLabel)]
+    public void PasswordSignIn_TagsTheOutcomeAndTheLockout(bool succeeded, bool lockedOut, string expectedSucceeded, string expectedLockedOut)
+    {
+        // Arrange
+        Dictionary<string, object?> captured = [];
+        using var listener = _harness.ListenTo(
+            Telemetry.Metrics.PasswordSignInCounterName,
+            (_, tags) => captured = tags.ToDictionary(StringComparer.Ordinal));
+
+        // Act
+        _harness.Telemetry.PasswordSignIn(succeeded, lockedOut);
+
+        // Assert
+        Assert.Equal(expectedSucceeded, captured[Telemetry.Metrics.SucceededTagName]);
+        Assert.Equal(expectedLockedOut, captured[Telemetry.Metrics.LockedOutTagName]);
     }
 
     public void Dispose() => _harness.Dispose();

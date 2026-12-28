@@ -60,7 +60,7 @@ public class DeleteTests
         mockSet.Setup(s => s.Remove(sp)).Returns(MockDbSetHelper.DetachedEntry<SamlServiceProvider>());
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.SamlServiceProviders).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Delete(ctx.Object);
 
         // Act

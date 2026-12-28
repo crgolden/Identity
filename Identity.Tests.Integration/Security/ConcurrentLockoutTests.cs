@@ -17,7 +17,9 @@ public sealed class ConcurrentLockoutTests(IntegrationFixture fixture)
         var wrongPassword = Generated.NewPassword();
         var maxFailedAttempts = fixture.Factory.Services
             .GetRequiredService<IOptions<IdentityOptions>>().Value.Lockout.MaxFailedAccessAttempts;
-        var attemptsPerThreshold = Random.Shared.Next(2, 4);
+        var attemptsPerThreshold = Random.Shared.Next(
+            ConcurrentLockoutConstants.FewestAttemptsPerThreshold,
+            ConcurrentLockoutConstants.MostAttemptsPerThreshold + 1);
         (HttpStatusCode Status, string? RedirectPath)[] acceptedOutcomes =
         [
             (HttpStatusCode.OK, null),

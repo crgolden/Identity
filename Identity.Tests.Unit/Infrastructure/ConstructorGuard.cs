@@ -4,9 +4,11 @@ using System.Reflection;
 
 internal static class ConstructorGuard
 {
+    private const int NullArgumentCount = 1;
+
     internal static (Exception? Thrown, string? ExpectedParamName) Construct<T>(object?[] arguments)
     {
-        if (arguments.Count(argument => argument is null) != 1)
+        if (arguments.Count(argument => argument is null) != NullArgumentCount)
         {
             throw new InvalidOperationException("Exactly one constructor argument must be null.");
         }

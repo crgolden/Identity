@@ -73,7 +73,7 @@ public sealed class InputSanitizationTests
     {
         // Arrange
         var inputs = Gen.String[MinGeneratedInputLength, MaxNormalizedInputLength]
-            .Select(s => s.Replace('\0', 'a').Trim())
+            .Select(s => s.Replace(char.MinValue, 'a').Trim())
             .Where(s => s.Length > 0);
 
         inputs.Sample(input =>
@@ -325,11 +325,11 @@ public sealed class InputSanitizationTests
 
         if (url[0] == '/')
         {
-            return url.Length == 1
+            return url.Length == SingleCharacterLength
                 || (url[1] != '/' && url[1] != '\\');
         }
 
-        if (url[0] == '~' && url.Length > 1 && url[1] == '/')
+        if (url[0] == '~' && url.Length > SingleCharacterLength && url[1] == '/')
         {
             return true;
         }

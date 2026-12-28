@@ -66,7 +66,7 @@ public class SecretsTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Secrets(ctx.Object) { Resources = [new ApiResourceSecret { Id = 0, Description = PostedDescription, Value = PostedSecretValue, Type = IdentityServerConstants.SecretTypes.SharedSecret }] };
 
         // Act
@@ -105,7 +105,7 @@ public class SecretsTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Secrets(ctx.Object) { Resources = [] };
 
         // Act
@@ -125,7 +125,7 @@ public class SecretsTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var postedType = Generated.NewTokenOtherThan(IdentityServerConstants.SecretTypes.SharedSecret);
         var postedExpiration = Generated.NewUtcTimestamp().UtcDateTime;
         var model = new Secrets(ctx.Object)
@@ -191,7 +191,7 @@ public class SecretsTests
         var model = new Secrets(ctx.Object) { Resources = [new ApiResourceSecret { Id = ExistingEntityId, Description = ExistingDescription }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -208,7 +208,7 @@ public class SecretsTests
         var model = new Secrets(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

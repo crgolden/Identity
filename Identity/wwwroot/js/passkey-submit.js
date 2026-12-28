@@ -1,4 +1,18 @@
-﻿const browserSupportsPasskeys =
+const PASSKEY_TAG_NAME = 'passkey-submit';
+const PASSKEY_SUBMIT_BUTTON_NAME = '__passkeySubmit';
+const PASSKEY_CREATION_OPTIONS_PATH = '/Account/PasskeyCreationOptions';
+const PASSKEY_OPTIONS_METHOD = 'POST';
+const PASSKEY_OPTIONS_CREDENTIALS = 'include';
+const CREATE_PASSKEY_OPERATION = 'Create';
+const REQUEST_PASSKEY_OPERATION = 'Request';
+const CONDITIONAL_MEDIATION = 'conditional';
+const AUTOFILL_DISABLED = 'off';
+const ABORTED_CEREMONY = 'AbortError';
+const UNSERIALIZABLE_CREDENTIAL = 'TypeError';
+const REFUSED_CEREMONY = 'NotAllowedError';
+const REFUSED_CEREMONY_MESSAGE = 'No passkey was provided by the authenticator.';
+
+const browserSupportsPasskeys =
     navigator.credentials !== undefined &&
     globalThis.PublicKeyCredential !== undefined &&
     typeof globalThis.PublicKeyCredential.parseCreationOptionsFromJSON === 'function' &&
@@ -6,20 +20,18 @@
 
 async function fetchWithErrorHandling(url, options = {}) {
     const response = await fetch(url, {
-        credentials: 'include',
+        credentials: PASSKEY_OPTIONS_CREDENTIALS,
         ...options
     });
     if (!response.ok) {
-        const text = await response.text();
-        console.error(text);
         throw new Error(`The server responded with status ${response.status}.`);
     }
     return response;
 }
 
 async function createCredential(headers, signal) {
-    const optionsResponse = await fetchWithErrorHandling('/Account/PasskeyCreationOptions', {
-        method: 'POST',
+    const optionsResponse = await fetchWithErrorHandling(PASSKEY_CREATION_OPTIONS_PATH, {
+        method: PASSKEY_OPTIONS_METHOD,
         headers,
         signal,
     });
@@ -30,7 +42,7 @@ async function createCredential(headers, signal) {
 
 async function requestCredential(email, mediation, headers, signal) {
     const optionsResponse = await fetchWithErrorHandling(`/Account/PasskeyRequestOptions?username=${email}`, {
-        method: 'POST',
+        method: PASSKEY_OPTIONS_METHOD,
         headers,
         signal,
     });
@@ -39,7 +51,7 @@ async function requestCredential(email, mediation, headers, signal) {
     return await navigator.credentials.get({ publicKey: options, mediation, signal });
 }
 
-customElements.define('passkey-submit', class extends HTMLElement {
+customElements.define(PASSKEY_TAG_NAME, class extends HTMLElement {
     static formAssociated = true;
 
     connectedCallback() {
@@ -54,7 +66,7 @@ customElements.define('passkey-submit', class extends HTMLElement {
         };
 
         this.internals.form.addEventListener('submit', (event) => {
-            if (event.submitter?.name === '__passkeySubmit') {
+            if (event.submitter?.name === PASSKEY_SUBMIT_BUTTON_NAME) {
                 event.preventDefault();
                 void this.obtainAndSubmitCredential();
             }
@@ -76,11 +88,11 @@ customElements.define('passkey-submit', class extends HTMLElement {
             [this.attrs.requestTokenName]: this.attrs.requestTokenValue,
         };
 
-        if (this.attrs.operation === 'Create') {
+        if (this.attrs.operation === CREATE_PASSKEY_OPERATION) {
             return await createCredential(headers, signal);
-        } else if (this.attrs.operation === 'Request') {
+        } else if (this.attrs.operation === REQUEST_PASSKEY_OPERATION) {
             const email = new FormData(this.internals.form).get(this.attrs.emailName);
-            const mediation = useConditionalMediation ? 'conditional' : undefined;
+            const mediation = useConditionalMediation ? CONDITIONAL_MEDIATION : undefined;
             return await requestCredential(email, mediation, headers, signal);
         } else {
             throw new Error(`Unknown passkey operation '${this.attrs.operation}'.`);
@@ -94,12 +106,12 @@ customElements.define('passkey-submit', class extends HTMLElement {
         const formData = new FormData();
         try {
             const credential = await this.obtainCredential(useConditionalMediation, signal);
-            let credentialJson = "";
+            let credentialJson;
             try {
                 credentialJson = this.toBase64UrlAlphabet(JSON.stringify(credential));
                 credentialJson = this.withClientExtensionResults(credentialJson);
             } catch (error) {
-                if (error.name !== 'TypeError') {
+                if (error.name !== UNSERIALIZABLE_CREDENTIAL) {
                     throw error;
                 }
 
@@ -123,15 +135,14 @@ customElements.define('passkey-submit', class extends HTMLElement {
             }
             formData.append(`${this.attrs.name}.CredentialJson`, credentialJson);
         } catch (error) {
-            if (error.name === 'AbortError') {
+            if (error.name === ABORTED_CEREMONY) {
                 return;
             }
-            console.error(error);
             if (useConditionalMediation) {
                 return;
             }
-            const errorMessage = error.name === 'NotAllowedError'
-                ? 'No passkey was provided by the authenticator.'
+            const errorMessage = error.name === REFUSED_CEREMONY
+                ? REFUSED_CEREMONY_MESSAGE
                 : error.message;
             formData.append(`${this.attrs.name}.Error`, errorMessage);
         }
@@ -170,11 +181,7 @@ customElements.define('passkey-submit', class extends HTMLElement {
         }
 
         if (o instanceof Uint8Array) {
-            let str = '';
-            for (let i = 0; i < o.byteLength; i++) {
-                str += String.fromCodePoint(o[i]);
-            }
-            o = globalThis.btoa(str);
+            o = globalThis.btoa(Array.from(o, (byte) => String.fromCodePoint(byte)).join(''));
         }
 
         if (typeof o !== 'string') {
@@ -185,11 +192,11 @@ customElements.define('passkey-submit', class extends HTMLElement {
     }
 
     async tryAutofillPasskey() {
-        if (this.attrs.autofill === 'off') {
+        if (this.attrs.autofill === AUTOFILL_DISABLED) {
             return;
         }
 
-        if (browserSupportsPasskeys && this.attrs.operation === 'Request' && await PublicKeyCredential.isConditionalMediationAvailable?.()) {
+        if (browserSupportsPasskeys && this.attrs.operation === REQUEST_PASSKEY_OPERATION && await PublicKeyCredential.isConditionalMediationAvailable?.()) {
             const useConditionalMediation = true;
             await this.obtainAndSubmitCredential(useConditionalMediation);
         }

@@ -75,7 +75,7 @@ public class LoginWithRecoveryCode : PageModel
         [BindProperty]
         [Required]
         [DataType(DataType.Text)]
-        [Display(Name = "Recovery Code")]
+        [Display(Name = InputLabels.RecoveryCode)]
         public string? RecoveryCode { get; set; }
     }
 }

@@ -61,7 +61,7 @@ public class PropertiesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([scope]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiScopes).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Properties(ctx.Object)
         {
             Resources = [new ApiScopeProperty { Id = 0, Key = PropertyKey, Value = PropertyValue }],
@@ -102,7 +102,7 @@ public class PropertiesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([scope]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiScopes).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Properties(ctx.Object) { Resources = [] };
 
         // Act
@@ -121,7 +121,7 @@ public class PropertiesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([scope]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiScopes).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var postedKey = Generated.NewPropertyKey();
         var postedValue = Generated.NewPropertyValue();
         var model = new Properties(ctx.Object) { Resources = [new ApiScopeProperty { Id = ExistingEntityId, Key = postedKey, Value = postedValue }] };
@@ -146,7 +146,7 @@ public class PropertiesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([scope]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiScopes).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var unmatchedKey = Generated.NewPropertyKey();
         var unmatchedValue = Generated.NewPropertyValue();
         var model = new Properties(ctx.Object)
@@ -213,7 +213,7 @@ public class PropertiesTests
         var model = new Properties(ctx.Object) { Resources = [new ApiScopeProperty { Id = ExistingEntityId, Key = PropertyKey, Value = PropertyValue }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -230,7 +230,7 @@ public class PropertiesTests
         var model = new Properties(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

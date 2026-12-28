@@ -34,7 +34,7 @@ public class CreateTests
         // Arrange
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.SamlServiceProviders.Add(It.IsAny<SamlServiceProvider>())).Returns(MockDbSetHelper.DetachedEntry<SamlServiceProvider>());
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var serviceProvider = new SamlServiceProvider { EntityId = EntityId };
         var model = new Create(ctx.Object) { SamlServiceProvider = serviceProvider };
 

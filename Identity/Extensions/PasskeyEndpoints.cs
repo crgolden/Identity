@@ -4,6 +4,8 @@ public static class PasskeyEndpoints
 {
     internal const string RateLimiterPolicyName = "passkey";
 
+    internal const int RateLimiterPermitLimit = 240;
+
     internal const string AccountGroupPrefix = "/Account";
 
     internal const string CreationOptionsRoute = "/PasskeyCreationOptions";

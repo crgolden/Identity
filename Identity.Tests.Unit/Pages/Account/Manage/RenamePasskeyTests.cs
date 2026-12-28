@@ -207,7 +207,7 @@ public sealed class RenamePasskeyTests
             credentialId: CredentialIdBytes,
             publicKey: Generated.NewPublicKeyBytes(),
             createdAt: DateTimeOffset.UnixEpoch,
-            signCount: 0,
+            signCount: TestValues.NeverUsedSignCount,
             transports: null,
             isUserVerified: false,
             isBackupEligible: false,

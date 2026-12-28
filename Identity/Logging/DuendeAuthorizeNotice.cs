@@ -8,6 +8,8 @@ internal static class DuendeAuthorizeNotice
     internal const string AuthorizeCallbackEndpointSourceContext = "Duende.IdentityServer.Endpoints.AuthorizeCallbackEndpoint";
     internal const string RequestValidationFailedMessage = "Request validation failed";
 
+    private const string MessagePropertyName = "Message";
+
     private static IReadOnlyList<string> AuthorizeSourceContexts =>
     [
         AuthorizeEndpointSourceContext,
@@ -20,6 +22,8 @@ internal static class DuendeAuthorizeNotice
 
         return sourceContext is not null
                && AuthorizeSourceContexts.Contains(sourceContext, StringComparer.Ordinal)
-               && string.Equals(logEvent.MessageTemplate.Text, RequestValidationFailedMessage, StringComparison.Ordinal);
+               && logEvent.Properties.TryGetValue(MessagePropertyName, out var property)
+               && property is ScalarValue { Value: string message }
+               && string.Equals(message, RequestValidationFailedMessage, StringComparison.Ordinal);
     }
 }

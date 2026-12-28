@@ -19,13 +19,17 @@ using Moq;
 [Trait("Category", "Unit")]
 public sealed class RegisterTests : IDisposable
 {
+    private const int NoSchemes = 0;
+
+    private const int SingleScheme = 1;
+
     private readonly TelemetryHarness _harness = new();
 
     private readonly AccountEmailSettings _emailSettings = TestValues.NewAccountEmailSettings();
 
     private readonly List<string> _routedPages = [];
 
-    public static TheoryData<int> NoneOrOneExternalSchemeCounts() => new() { 0, 1 };
+    public static TheoryData<int> NoneOrOneExternalSchemeCounts() => new() { NoSchemes, SingleScheme };
 
     [Fact]
     public async Task OnGetAsync_NullReturnUrl_AssignsReturnUrlAndDoesNotThrow()
@@ -44,7 +48,7 @@ public sealed class RegisterTests : IDisposable
     public async Task OnGetAsync_SingleCharacterReturnUrl_AssignsReturnUrlAndDoesNotThrow()
     {
         // Arrange
-        var singleCharacterReturnUrl = new Uri(Generated.LowercaseToken(1), UriKind.Relative);
+        var singleCharacterReturnUrl = new Uri(Generated.NewLowercaseLetter(), UriKind.Relative);
         var model = BuildModelReturningSchemes([]);
 
         // Act
@@ -107,7 +111,7 @@ public sealed class RegisterTests : IDisposable
     public async Task OnGetAsync_SeveralExternalSchemesReturned_PopulatesExternalLogins()
     {
         // Arrange
-        var severalSchemeCount = Random.Shared.Next(2, 6);
+        var severalSchemeCount = Random.Shared.Next(SchemeCountConstants.FewestSeveral, SchemeCountConstants.MostSeveral + 1);
         var schemes = NewSchemes(severalSchemeCount);
         var model = BuildModelReturningSchemes(schemes);
         var returnUrl = GeneratedUri.NewLocalReturnUrl();
@@ -263,7 +267,7 @@ public sealed class RegisterTests : IDisposable
         // Assert
         Assert.IsType<PageResult>(result);
         Assert.False(model.ModelState.IsValid);
-        Assert.True(model.ModelState.ContainsKey(string.Empty));
+        Assert.NotEmpty(model.ModelState.Root.Errors);
         Assert.Contains(model.ModelState.Values.SelectMany(v => v.Errors), e => string.Equals(e.ErrorMessage, Login.CaptchaFailedMessage, StringComparison.Ordinal));
         userManagerMock.Verify(u => u.CreateAsync(It.IsAny<IdentityUser<Guid>>(), It.IsAny<string>()), Times.Never);
     }

@@ -80,14 +80,14 @@ public class SetPassword : PageModel
     public class InputModel
     {
         [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(InputRules.LongestPassword, ErrorMessage = InputRules.LengthMessage, MinimumLength = InputRules.ShortestPassword)]
         [DataType(DataType.Password)]
-        [Display(Name = "New password")]
+        [Display(Name = InputLabels.NewPassword)]
         public string? NewPassword { get; set; }
 
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm new password")]
-        [Compare("NewPassword", ErrorMessage = "The new password and confirmation password do not match.")]
+        [Display(Name = InputLabels.ConfirmNewPassword)]
+        [Compare(nameof(NewPassword), ErrorMessage = InputRules.NewPasswordsDifferMessage)]
         public string? ConfirmPassword { get; set; }
     }
 }

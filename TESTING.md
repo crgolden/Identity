@@ -170,6 +170,15 @@ $env:SYNTHETIC_SEED = '<seed>'; $env:WalkerBaseUrl = 'https://crgolden-identity.
 .\Identity.Tests.E2E\bin\Debug\net11.0\Identity.Tests.E2E.exe -trait "Category=Walker" -showLiveOutput
 ```
 
+**A walk's recordings hold live session cookies, and this repository's artifacts are public.** The workflow
+therefore uploads only `synthetic-walk-encrypted`, a tar archive encrypted to the certificate in the
+`WALKER_ARTIFACTS_CERTIFICATE` variable. Reading it needs the matching private key:
+
+```powershell
+gh run download <run-id> --repo crgolden/Identity --name synthetic-walk-encrypted --dir <folder>
+openssl cms -decrypt -binary -inform DER -in <folder>/walk.tar.gz.cms -inkey <private key> -out <folder>/walk.tar.gz
+```
+
 ---
 
 ## CI pipeline
@@ -1436,6 +1445,8 @@ generated hash that Duende can change between package versions without changing 
 two authorize endpoints log the fixed text `Request validation failed` at Error for every refused request, a replayed
 one-time sign-in request included, and the text names neither the client nor the reason. The reason is in Duende's
 `tokenservice.token_issued` metric (`error`, `client`) and on the `identity.error.oidc` span, so the line is dropped.
+Duende writes the text as the `Message` property of a `{Message}` template, so the filter reads that property, and the
+tests log through Duende's own `EndpointError` method, so a change to how Duende writes the line fails them.
 
 | Behavior | File | Test |
 |---|---|---|
@@ -1443,7 +1454,7 @@ one-time sign-in request included, and the text names neither the client nor the
 | Any other error from those endpoints is kept | `Logging/DuendeAuthorizeNoticeTests.cs` | `IsRequestValidationNotice_KeepsEveryOtherErrorFromTheSameEndpoint` |
 | The same text from another logger is kept | `Logging/DuendeAuthorizeNoticeTests.cs` | `IsRequestValidationNotice_KeepsTheSameMessageFromAnotherSource` |
 | The shipped Duende assembly still defines both endpoints | `Logging/DuendeAuthorizeNoticeTests.cs` | `TheShippedIdentityServerAssembly_StillDefinesEachFilteredEndpoint` |
-| The shipped Duende assembly still carries the text | `Logging/DuendeAuthorizeNoticeTests.cs` | `TheShippedIdentityServerAssembly_StillLogsTheDroppedMessage` |
+| The shipped authorize endpoint still logs the dropped notice | `Logging/DuendeAuthorizeNoticeTests.cs` | `TheShippedAuthorizeEndpoint_LogsTheDroppedNoticeWhenItRefusesARequest` |
 
 ---
 
@@ -1547,6 +1558,14 @@ These pages implement the IdentityServer interactive UI: consent, grants, device
 | An anonymous request adds neither property | `Extensions/ApplicationBuilderExtensionsTests.cs` | `UseUserLogContext_AnonymousRequest_AddsNoUserPropertiesToEventsLoggedDownstream` |
 | Null application builder throws | `Extensions/ApplicationBuilderExtensionsTests.cs` | `UseUserLogContext_NullApplicationBuilder_Throws` |
 
+`UseCallerTrace()` names the signed-in user on the request's trace.
+
+| Scenario | File | Test Method |
+|---|---|---|
+| An authenticated user's id reaches the request's span | `Extensions/ApplicationBuilderExtensionsTests.cs` | `UseCallerTrace_AuthenticatedUser_NamesTheUserOnTheRequestTrace` |
+| An anonymous request names no user | `Extensions/ApplicationBuilderExtensionsTests.cs` | `UseCallerTrace_AnonymousRequest_NamesNoUser` |
+| Null application builder throws | `Extensions/ApplicationBuilderExtensionsTests.cs` | `UseCallerTrace_NullApplicationBuilder_Throws` |
+
 ### Telemetry Tests
 
 Custom `Identity` meter counters (`Telemetry.cs`) are verified with `MeterListener`.
@@ -1588,6 +1607,19 @@ These scenarios use Playwright to verify that all login paths reject attacker-co
 | Absolute external URL (`https://evil.com`) is blocked | `Login_WithAbsoluteReturnUrl_DoesNotRedirectExternally` |
 | Protocol-relative URL (`//evil.com`) is blocked | `Login_WithProtocolRelativeReturnUrl_DoesNotRedirectExternally` |
 | Valid local URL navigates to that page | `Login_WithValidLocalReturnUrl_Succeeds` |
+
+**Limits, audit and machine tokens:**
+
+| What is proved | File |
+|---|---|
+| Each caller has its own limit, credential requests have a lower one, and an IPv6 /64 counts as one caller | `Identity.Tests.Unit/RateLimiting/CallerRateLimitsTests.cs` |
+| The running host answers `429` with a `Retry-After` over the limit, IdentityServer's endpoints included | `Identity.Tests.Integration/Security/CallerRateLimitTests.cs` |
+| A caller at the limit is never refused, and a concurrent flood is held to it | `Identity.Tests.Integration/Security/CallerFloodTests.cs` |
+| A client cannot carry claims under a user's claim names | `Identity.Tests.Unit/ClientImpersonationValidatorTests.cs` |
+| Admin and account requests leave a span, a count and a security event | `Identity.Tests.Unit/Auditing/PrivilegedPageAuditTests.cs` |
+| Every sign-in raises a security event naming the user and the method | `Identity.Tests.Unit/Auditing/SignInAuditTests.cs`, `Identity.Tests.Integration/AccessTests.cs` |
+| Security events reach the log when the default level is `Warning`, and other information does not | `Identity.Tests.Unit/Logging/SecurityEventLogTests.cs` |
+| Every token created leaves a span naming its id, client, user and lifetime, and never the token | `Identity.Tests.Unit/Auditing/AuditedTokenCreationTests.cs` |
 
 **Pages covered by the fix (all use `Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : LocalRedirect("~/")`):**
 - `Login.cshtml.cs` — password sign-in

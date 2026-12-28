@@ -75,6 +75,6 @@ public sealed class AccountManagementSteps(BrowserScenario scenario, Member memb
     public async Task ThenTheySeeTheClaimsTheirSessionCarries()
     {
         await Assertions.Expect(scenario.Page.Locator("#diagnostics-claims")).ToBeVisibleAsync();
-        Assert.NotEqual(0, await scenario.Page.Locator("[id^='diagnostics-claim-']").CountAsync());
+        Assert.NotEqual(ElementCountConstants.None, await scenario.Page.Locator("[id^='diagnostics-claim-']").CountAsync());
     }
 }

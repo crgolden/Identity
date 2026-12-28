@@ -12,9 +12,6 @@ using Moq;
 [Trait("Category", "Unit")]
 public class AvatarProfileServiceTests
 {
-    private const string EmailClaimType = JwtClaimTypes.Email;
-    private const string SubjectClaimType = JwtClaimTypes.Subject;
-
     private static readonly string AuthenticationType = Generated.NewSchemeName();
 
     [Fact]
@@ -30,7 +27,7 @@ public class AvatarProfileServiceTests
         var service = ServiceFor(
             user,
             avatarService.Object,
-            storedClaims: [new Claim(AvatarProfileService.PictureClaimType, googlePhotoUrl)]);
+            storedClaims: [new Claim(JwtClaimTypes.Picture, googlePhotoUrl)]);
 
         // Act
         await service.GetProfileDataAsync(context, TestContext.Current.CancellationToken);
@@ -38,7 +35,7 @@ public class AvatarProfileServiceTests
         // Assert
         var picture = Assert.Single(
             context.IssuedClaims,
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal));
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
         Assert.Equal(googlePhotoUrl, picture.Value);
         avatarService.Verify(
             x => x.GetAvatarUrlAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
@@ -65,7 +62,7 @@ public class AvatarProfileServiceTests
         // Assert
         var picture = Assert.Single(
             context.IssuedClaims,
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal));
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
         Assert.Equal(gravatarUrl.ToString(), picture.Value);
     }
 
@@ -86,7 +83,7 @@ public class AvatarProfileServiceTests
         var service = ServiceFor(
             user,
             avatarService.Object,
-            storedClaims: [new Claim(AvatarProfileService.PictureClaimType, legacyUrl)]);
+            storedClaims: [new Claim(JwtClaimTypes.Picture, legacyUrl)]);
 
         // Act
         await service.GetProfileDataAsync(context, TestContext.Current.CancellationToken);
@@ -94,7 +91,7 @@ public class AvatarProfileServiceTests
         // Assert
         var picture = Assert.Single(
             context.IssuedClaims,
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal));
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
         Assert.Equal(recomputed.AbsoluteUri, picture.Value);
     }
 
@@ -104,7 +101,7 @@ public class AvatarProfileServiceTests
         // Arrange
         var emailAddress = Generated.NewEmailAddress();
         var user = new IdentityUser<Guid> { Id = Generated.NewUserId(), Email = emailAddress, UserName = emailAddress };
-        var context = ProfileContextFor(user, [EmailClaimType]);
+        var context = ProfileContextFor(user, [JwtClaimTypes.Email]);
         var avatarService = new Mock<IAvatarService>(MockBehavior.Strict);
         var service = ServiceFor(user, avatarService.Object, storedClaims: []);
 
@@ -114,7 +111,7 @@ public class AvatarProfileServiceTests
         // Assert
         Assert.DoesNotContain(
             context.IssuedClaims,
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal));
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
         avatarService.Verify(
             x => x.GetAvatarUrlAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -138,7 +135,7 @@ public class AvatarProfileServiceTests
         // Assert
         var picture = Assert.Single(
             context.IssuedClaims,
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal));
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
         Assert.Equal(computed.AbsoluteUri, picture.Value);
     }
 
@@ -160,19 +157,19 @@ public class AvatarProfileServiceTests
         // Assert
         var picture = Assert.Single(
             context.IssuedClaims,
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal));
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
         Assert.Equal(computed.AbsoluteUri, picture.Value);
     }
 
     private static ProfileDataRequestContext ProfileContextFor(IdentityUser<Guid> user)
-        => ProfileContextFor(user, [AvatarProfileService.PictureClaimType, EmailClaimType]);
+        => ProfileContextFor(user, [JwtClaimTypes.Picture, JwtClaimTypes.Email]);
 
     private static ProfileDataRequestContext ProfileContextFor(
         IdentityUser<Guid> user,
         string[] requestedClaimTypes)
     {
         var subject = new ClaimsPrincipal(
-            new ClaimsIdentity([new Claim(SubjectClaimType, user.Id.ToString())], AuthenticationType));
+            new ClaimsIdentity([new Claim(JwtClaimTypes.Subject, user.Id.ToString())], AuthenticationType));
         return new ProfileDataRequestContext(
             subject,
             new Client(),

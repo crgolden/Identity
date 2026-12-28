@@ -62,6 +62,6 @@ public sealed class AdminGrantsSteps(BrowserScenario scenario)
         await Assertions.Expect(scenario.Page).Not.ToHaveURLAsync(UrlPatterns.DeleteAnywhere());
         await scenario.Page.GotoAsync("/Admin/PersistedGrants");
         await Assertions.Expect(scenario.Page.Locator("#page-table")).ToBeVisibleAsync();
-        await Assertions.Expect(scenario.Page.Locator($"[id='details-{GrantKey}']")).ToHaveCountAsync(0);
+        await Assertions.Expect(scenario.Page.Locator($"[id='details-{GrantKey}']")).ToHaveCountAsync(ElementCountConstants.None);
     }
 }

@@ -77,6 +77,7 @@ the app at startup.
 | `ReCAPTCHASiteKey`, `ReCAPTCHASecretKey` | always | reCAPTCHA v3 |
 | `SqlConnectionStringBuilder` section (`DataSource`, `InitialCatalog`, and `UserID`/`Password` or `IntegratedSecurity`) | always | the database |
 | `PasskeyOrigin` | always | the origin passkey ceremonies must come from (scheme and host) |
+| `CallerRateLimitOptions` section (`RequestsPerMinute`, `CredentialRequestsPerMinute`) | always | how many requests one caller may send a minute, in all and to sign in or get a token |
 | `ServiceBusConnectionString` | outside Production | the email queue |
 | `CorsPolicy`, `AccountEmailSettings`, `AuthenticatorOptions`, `ConsentOptions`, `TelemetryOptions`, `AdminSections`, `ManageSections`, `ErrorExplanations`, `RecaptchaVerifyEndpoint`, `RecaptchaScriptEndpoint` | always (in `appsettings.json`) | the app's configuration data |
 | `DefaultAzureCredentialOptions`, `ServiceBusNamespace`, `BlobUri`, `DataProtectionKeyIdentifier`, `ElasticsearchNode`, `ElasticsearchUsername`, `ElasticsearchPassword`, `AlloyEndpoint`, `WEBSITE_SITE_NAME` | Production only | managed identity, email, data protection, logs, traces and metrics |

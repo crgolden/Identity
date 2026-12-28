@@ -61,7 +61,7 @@ public class ClaimTypesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new ClaimTypes(ctx.Object) { Resources = [new ApiResourceClaim { Id = 0, Type = PostedClaimType }] };
 
         // Act
@@ -99,7 +99,7 @@ public class ClaimTypesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new ClaimTypes(ctx.Object) { Resources = [] };
 
         // Act
@@ -118,7 +118,7 @@ public class ClaimTypesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new ClaimTypes(ctx.Object) { Resources = [new ApiResourceClaim { Id = ExistingEntityId, Type = PostedClaimType }] };
 
         // Act
@@ -140,7 +140,7 @@ public class ClaimTypesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new ClaimTypes(ctx.Object)
         {
             Resources =
@@ -204,7 +204,7 @@ public class ClaimTypesTests
         var model = new ClaimTypes(ctx.Object) { Resources = [new ApiResourceClaim { Id = ExistingEntityId, Type = ExistingClaimType }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -221,7 +221,7 @@ public class ClaimTypesTests
         var model = new ClaimTypes(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

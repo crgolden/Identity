@@ -90,7 +90,7 @@ public class Index : PageModel
     public class InputModel
     {
         [Phone]
-        [Display(Name = "Phone number")]
+        [Display(Name = InputLabels.PhoneNumber)]
         public string? PhoneNumber { get; set; }
     }
 }

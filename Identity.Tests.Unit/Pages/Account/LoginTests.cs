@@ -38,7 +38,7 @@ public sealed class LoginTests : IDisposable
 
         // Assert
         Assert.False(model.ModelState.IsValid);
-        Assert.True(model.ModelState.ContainsKey(string.Empty));
+        Assert.NotEmpty(model.ModelState.Root.Errors);
     }
 
     [Fact]
@@ -387,7 +387,7 @@ public sealed class LoginTests : IDisposable
         // Assert
         Assert.IsType<PageResult>(result);
         Assert.False(model.ModelState.IsValid);
-        Assert.True(model.ModelState.ContainsKey(string.Empty));
+        Assert.NotEmpty(model.ModelState.Root.Errors);
         signInManagerMock.Verify(s => s.PasswordSignInAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
     }
 
@@ -498,7 +498,7 @@ public sealed class LoginTests : IDisposable
 
         // Assert
         var span = Assert.Single(_harness.StoppedActivities, a => string.Equals(a.OperationName, Login.PasswordActivityName, StringComparison.Ordinal));
-        Assert.True(Assert.IsType<bool>(span.GetTagItem(Login.LockedOutTagName)));
+        Assert.True(Assert.IsType<bool>(span.GetTagItem(Telemetry.Metrics.LockedOutTagName)));
         Assert.False(Assert.IsType<bool>(span.GetTagItem(Login.RequiresTwoFactorTagName)));
     }
 
@@ -517,7 +517,7 @@ public sealed class LoginTests : IDisposable
         // Assert
         var span = Assert.Single(_harness.StoppedActivities, a => string.Equals(a.OperationName, Login.PasswordActivityName, StringComparison.Ordinal));
         Assert.True(Assert.IsType<bool>(span.GetTagItem(Login.RequiresTwoFactorTagName)));
-        Assert.False(Assert.IsType<bool>(span.GetTagItem(Login.LockedOutTagName)));
+        Assert.False(Assert.IsType<bool>(span.GetTagItem(Telemetry.Metrics.LockedOutTagName)));
     }
 
     [Fact]
@@ -559,6 +559,28 @@ public sealed class LoginTests : IDisposable
         var span = Assert.Single(_harness.StoppedActivities, a => string.Equals(a.OperationName, Login.PasskeyActivityName, StringComparison.Ordinal));
         Assert.True(Assert.IsType<bool>(span.GetTagItem(Telemetry.Metrics.SucceededTagName)));
         Assert.Single(measurements);
+    }
+
+    [Fact]
+    public async Task OnPostAsync_PasswordSignIn_CountsTheAttemptAndItsOutcome()
+    {
+        // Arrange
+        var signInManagerMock = SignInManagerWithPasswordResult(Microsoft.AspNetCore.Identity.SignInResult.LockedOut);
+        var urlHelperMock = new Mock<IUrlHelper>(MockBehavior.Strict);
+        urlHelperMock.Setup(u => u.Content(PageRoutes.ContentRoot)).Returns(ContentRootUrl);
+        var model = CreatePostModel(signInManagerMock, urlHelperMock, PasswordInput());
+        var measurements = new List<Dictionary<string, object?>>();
+        using var listener = _harness.ListenTo(
+            Telemetry.Metrics.PasswordSignInCounterName,
+            (_, tags) => measurements.Add(tags.ToDictionary(StringComparer.Ordinal)));
+
+        // Act
+        await model.OnPostAsync();
+
+        // Assert
+        var measured = Assert.Single(measurements);
+        Assert.Equal(Telemetry.Metrics.FalseLabel, measured[Telemetry.Metrics.SucceededTagName]);
+        Assert.Equal(Telemetry.Metrics.TrueLabel, measured[Telemetry.Metrics.LockedOutTagName]);
     }
 
     public void Dispose() => _harness.Dispose();

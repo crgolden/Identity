@@ -104,6 +104,6 @@ public sealed class AdminClientsSteps(BrowserScenario scenario, ListOwner owner)
     {
         await Assertions.Expect(scenario.Page).Not.ToHaveURLAsync(UrlPatterns.DeleteAnywhere());
         await Assertions.Expect(scenario.Page.Locator("#page-table")).ToBeVisibleAsync();
-        await Assertions.Expect(scenario.Page.Locator($"#delete-{owner.Id}")).ToHaveCountAsync(0);
+        await Assertions.Expect(scenario.Page.Locator($"#delete-{owner.Id}")).ToHaveCountAsync(ElementCountConstants.None);
     }
 }

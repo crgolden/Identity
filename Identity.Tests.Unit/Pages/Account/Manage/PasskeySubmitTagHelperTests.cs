@@ -76,7 +76,7 @@ public class PasskeySubmitTagHelperTests
 
         var helper = new PasskeySubmitTagHelper(httpAccessorMock.Object, antiforgeryMock.Object)
         {
-            Operation = 0,
+            Operation = PasskeyOperation.Create,
             Name = Generated.NewApiResourceName()
         };
 
@@ -146,7 +146,7 @@ public class PasskeySubmitTagHelperTests
         var emailName = Generated.NewAttributeName();
         var helper = new PasskeySubmitTagHelper(httpAccessorMock.Object, antiforgeryMock.Object)
         {
-            Operation = 0,
+            Operation = PasskeyOperation.Create,
             Name = operationName,
             EmailName = emailName,
             Autofill = false
@@ -262,7 +262,7 @@ public class PasskeySubmitTagHelperTests
 
         var helper = new PasskeySubmitTagHelper(httpAccessorMock.Object, antiforgeryMock.Object)
         {
-            Operation = 0,
+            Operation = PasskeyOperation.Create,
             Name = Generated.NewApiResourceName(),
             Autofill = autofill
         };

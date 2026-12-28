@@ -2,8 +2,8 @@ namespace Identity.Tests.E2E.GoogleSignIn;
 
 using System.Security.Claims;
 using System.Text.Json;
+using Duende.IdentityModel;
 using Google.Apis.Auth.AspNetCore3;
-using Identity.Avatar;
 using Identity.Pages.Account;
 using Identity.Tests.E2E.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -106,9 +106,9 @@ public sealed class GoogleSignInSteps(BrowserScenario scenario, Member member)
         Assert.True(account.User.EmailConfirmed);
         Assert.DoesNotContain(account.Claims, c => c.Type == ClaimTypes.NameIdentifier);
         Assert.Contains(account.Claims, c => c.Type == ClaimTypes.Email && c.Value == Google.Email);
-        Assert.Contains(account.Claims, c => string.Equals(c.Type, ExternalLogin.EmailVerifiedClaimType, StringComparison.Ordinal) && string.Equals(c.Value, OidcStandardConstants.ClaimValueTrue, StringComparison.Ordinal));
-        Assert.Contains(account.Claims, c => string.Equals(c.Type, OidcStandardConstants.NameClaim, StringComparison.Ordinal) && string.Equals(c.Value, Google.Name, StringComparison.Ordinal));
-        Assert.Contains(account.Claims, c => string.Equals(c.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal) && string.Equals(c.Value, Google.Picture, StringComparison.Ordinal));
+        Assert.Contains(account.Claims, c => string.Equals(c.Type, JwtClaimTypes.EmailVerified, StringComparison.Ordinal) && string.Equals(c.Value, OidcStandardConstants.ClaimValueTrue, StringComparison.Ordinal));
+        Assert.Contains(account.Claims, c => string.Equals(c.Type, JwtClaimTypes.Name, StringComparison.Ordinal) && string.Equals(c.Value, Google.Name, StringComparison.Ordinal));
+        Assert.Contains(account.Claims, c => string.Equals(c.Type, JwtClaimTypes.Picture, StringComparison.Ordinal) && string.Equals(c.Value, Google.Picture, StringComparison.Ordinal));
         Assert.Contains(account.Claims, c => c.Type == ClaimTypes.GivenName && string.Equals(c.Value, Google.GivenName, StringComparison.Ordinal));
         Assert.Contains(account.Claims, c => c.Type == ClaimTypes.Surname && string.Equals(c.Value, Google.Surname, StringComparison.Ordinal));
         Assert.Contains(account.Logins, l => string.Equals(l.LoginProvider, GoogleOpenIdConnectDefaults.AuthenticationScheme, StringComparison.Ordinal));

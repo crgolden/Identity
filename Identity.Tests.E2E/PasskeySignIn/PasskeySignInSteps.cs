@@ -1,6 +1,7 @@
 namespace Identity.Tests.E2E.PasskeySignIn;
 
 using Identity.Extensions;
+using Identity.Pages.Account.Manage;
 using Identity.Tests.E2E.Infrastructure;
 using Identity.Tests.E2E.Synthetic;
 using Reqnroll;
@@ -23,7 +24,14 @@ public sealed class PasskeySignInSteps(BrowserScenario scenario, Member member)
     public async Task WhenTheyAddAPasskeyToTheirAccount()
     {
         await scenario.Page.GotoAsync("/Account/Manage/Passkeys");
-        Assert.Empty(await scenario.Page.EvaluateAsync<string[]>(BrowserScripts.CeremonyPrerequisites));
+        var page = new
+        {
+            tagName = PasskeySubmitTagHelper.TagName,
+            submitButtonName = PasskeySubmitTagHelper.SubmitButtonName,
+            registerSelector = PasskeySelectors.Register,
+            operationAttributeName = PasskeySubmitTagHelper.OperationAttributeName,
+        };
+        Assert.Empty(await scenario.Page.EvaluateAsync<string[]>(BrowserScripts.CeremonyPrerequisites, page));
 
         var creationOptionsRequests = new List<string>();
         scenario.Page.Request += (_, request) =>

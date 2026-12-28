@@ -163,9 +163,9 @@ public class EnableAuthenticator : PageModel
     public class InputModel
     {
         [Required]
-        [StringLength(7, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(InputRules.LongestAuthenticatorCode, ErrorMessage = InputRules.LengthMessage, MinimumLength = InputRules.ShortestAuthenticatorCode)]
         [DataType(DataType.Text)]
-        [Display(Name = "Verification Code")]
+        [Display(Name = InputLabels.VerificationCode)]
         public string? Code { get; set; }
     }
 }

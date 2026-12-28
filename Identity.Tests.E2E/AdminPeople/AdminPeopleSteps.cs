@@ -314,7 +314,7 @@ public sealed class AdminPeopleSteps(BrowserScenario scenario, Member member)
     {
         await Assertions.Expect(scenario.Page).Not.ToHaveURLAsync(UrlPatterns.DeleteAnywhere());
         await Assertions.Expect(scenario.Page.Locator("#page-table")).ToBeVisibleAsync();
-        await Assertions.Expect(scenario.Page.Locator($"#details-{RoleIdBeforeRename}")).ToHaveCountAsync(0);
+        await Assertions.Expect(scenario.Page.Locator($"#details-{RoleIdBeforeRename}")).ToHaveCountAsync(ElementCountConstants.None);
     }
 
     [Then("they can reach the role's claims and users and can edit or delete it")]
@@ -443,7 +443,7 @@ public sealed class AdminPeopleSteps(BrowserScenario scenario, Member member)
     private async Task<int> RoleRowIndexAsync(string value)
     {
         var input = scenario.Page.Locator($"input[id^='{Pages.Admin.Users.Edit.Roles.RowIdPrefix}'][value='{value}']");
-        await Assertions.Expect(input).ToHaveCountAsync(1);
+        await Assertions.Expect(input).ToHaveCountAsync(ElementCountConstants.Single);
         var id = await input.GetAttributeAsync("id");
         Assert.NotNull(id);
         return int.Parse(id[Pages.Admin.Users.Edit.Roles.RowIdPrefix.Length..], CultureInfo.InvariantCulture);

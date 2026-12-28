@@ -18,8 +18,6 @@ internal static partial class UrlPatterns
 
     private const string ResetPasswordConfirmationPattern = "/Account/ResetPasswordConfirmation";
 
-    private const string ManagePattern = "/Account/Manage";
-
     private const string ManageEmailPattern = "/Account/Manage/Email";
 
     private const string ManageTwoFactorAuthenticationPattern = "/Account/Manage/TwoFactorAuthentication";
@@ -89,7 +87,7 @@ internal static partial class UrlPatterns
     [GeneratedRegex(ResetPasswordConfirmationPattern)]
     internal static partial Regex ResetPasswordConfirmation();
 
-    [GeneratedRegex(ManagePattern)]
+    [GeneratedRegex(AuthorizationNames.ManageFolder)]
     internal static partial Regex Manage();
 
     [GeneratedRegex(ManageEmailPattern)]

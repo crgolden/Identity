@@ -18,8 +18,6 @@ public class Login : PageModel
 
     internal const string PasswordActivityName = "identity.login.password";
 
-    internal const string LockedOutTagName = "locked_out";
-
     internal const string RequiresTwoFactorTagName = "requires_2fa";
 
     internal const string CaptchaFailedMessage = "Request could not be verified.";
@@ -105,7 +103,8 @@ public class Login : PageModel
 
             using var passwordActivity = _telemetry.StartActivity(PasswordActivityName);
             result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
-            passwordActivity?.SetTag(LockedOutTagName, result.IsLockedOut);
+            passwordActivity?.SetTag(Telemetry.Metrics.LockedOutTagName, result.IsLockedOut);
+            _telemetry.PasswordSignIn(result.Succeeded, result.IsLockedOut);
             passwordActivity?.SetTag(RequiresTwoFactorTagName, result.RequiresTwoFactor);
         }
 
@@ -138,7 +137,7 @@ public class Login : PageModel
         [DataType(DataType.Password)]
         public string? Password { get; set; }
 
-        [Display(Name = "Remember me?")]
+        [Display(Name = InputLabels.RememberMe)]
         public bool RememberMe { get; set; }
 
         public PasskeyInputModel? Passkey { get; set; }

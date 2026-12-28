@@ -3,6 +3,7 @@ namespace Identity.Tests.Unit.PropertyBased;
 internal static class SanitizationFixtureConstants
 {
     internal const int MinGeneratedInputLength = 1;
+    internal const int SingleCharacterLength = 1;
     internal const int MaxGeneratedInputLength = 200;
     internal const int MaxNormalizedInputLength = 50;
     internal const char PathSeparator = '/';

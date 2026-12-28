@@ -9,6 +9,7 @@
     [Renewed]     DATETIME2 (7)  NOT NULL,
     [Expires]     DATETIME2 (7)  NULL,
     [Data]        NVARCHAR (MAX) NOT NULL,
+    [Version]     INT            CONSTRAINT [DF_ServerSideSessions_Version] DEFAULT (1) NOT NULL,
     CONSTRAINT [PK_ServerSideSessions] PRIMARY KEY CLUSTERED ([Id] ASC)
 );
 

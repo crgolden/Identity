@@ -317,7 +317,7 @@ public sealed class PasskeysTests : IDisposable
             credentialId: CredentialIdBytes,
             publicKey: Generated.NewPublicKeyBytes(),
             createdAt: DateTimeOffset.UnixEpoch,
-            signCount: 0,
+            signCount: TestValues.NeverUsedSignCount,
             transports: null,
             isUserVerified: false,
             isBackupEligible: false,

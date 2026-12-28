@@ -1,9 +1,9 @@
 namespace Identity.Tests.Unit.Logging;
 
 using System.Reflection;
-using System.Text;
 using global::Identity.Logging;
 using Identity.Tests.Unit.Infrastructure;
+using Microsoft.Extensions.Logging;
 
 [Collection(UnitCollection.Name)]
 [Trait("Category", "Unit")]
@@ -29,13 +29,16 @@ public class DuendeLicensingVocabularyTests
     public void TheShippedLicensingAssembly_StillLogsEveryDroppedEventName(string eventName)
     {
         // Arrange
-        var licensing = Assembly.Load(DuendeLicenseEventConstants.LicensingAssemblyName);
-        var eventNameBytes = Encoding.Unicode.GetBytes(eventName);
+        var licensingLog = Assembly.Load(DuendeLicenseEventConstants.LicensingAssemblyName)
+            .GetType(DuendeLicenseEventConstants.LicensingLogTypeName, throwOnError: true);
 
         // Act
-        var position = File.ReadAllBytes(licensing.Location).AsSpan().IndexOf(eventNameBytes);
+        var loggerMessage = licensingLog?
+            .GetMethod(eventName, BindingFlags.Static | BindingFlags.NonPublic)?
+            .GetCustomAttribute<LoggerMessageAttribute>();
 
         // Assert
-        Assert.True(position >= 0, $"{licensing.Location} no longer carries the event name '{eventName}' the license-notice filter drops.");
+        Assert.NotNull(loggerMessage);
+        Assert.Null(loggerMessage.EventName);
     }
 }

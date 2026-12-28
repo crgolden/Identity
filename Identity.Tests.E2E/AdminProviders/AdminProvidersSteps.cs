@@ -1,6 +1,7 @@
 namespace Identity.Tests.E2E.AdminProviders;
 
 using System.Text.RegularExpressions;
+using Duende.IdentityServer;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Identity.Tests.E2E.Infrastructure;
 using Microsoft.Playwright;
@@ -29,7 +30,7 @@ public sealed class AdminProvidersSteps(BrowserScenario scenario)
             await scenario.Page.GotoAsync("/Admin/IdentityProviders/Create");
             await scenario.Page.FillAsync("#IdentityProvider_Scheme", Key);
             await scenario.Page.FillAsync("#IdentityProvider_DisplayName", Generated.NewDisplayName());
-            await scenario.Page.FillAsync("#IdentityProvider_Type", OidcStandardConstants.OidcProtocol);
+            await scenario.Page.FillAsync("#IdentityProvider_Type", IdentityServerConstants.ProtocolTypes.OpenIdConnect);
         }
         else
         {
@@ -92,7 +93,7 @@ public sealed class AdminProvidersSteps(BrowserScenario scenario)
         await Assertions.Expect(scenario.Page).Not.ToHaveURLAsync(UrlPatterns.DeleteAnywhere());
         await OpenListAsync(kind);
         await Assertions.Expect(scenario.Page.Locator("#page-table")).ToBeVisibleAsync();
-        await Assertions.Expect(scenario.Page.Locator($"#details-{DeletedProviderId}")).ToHaveCountAsync(0);
+        await Assertions.Expect(scenario.Page.Locator($"#details-{DeletedProviderId}")).ToHaveCountAsync(ElementCountConstants.None);
     }
 
     private static Regex DetailsUrl(ProviderKind kind) =>

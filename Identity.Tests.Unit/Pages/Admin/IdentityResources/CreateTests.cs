@@ -33,7 +33,7 @@ public class CreateTests
         // Arrange
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.IdentityResources.Add(It.IsAny<IdentityResource>())).Returns(MockDbSetHelper.DetachedEntry<IdentityResource>());
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var resource = new IdentityResource { Name = IdentityServerConstants.StandardScopes.OpenId };
         var model = new Create(ctx.Object) { Resource = resource };
 

@@ -1,5 +1,6 @@
 namespace Identity.Pages.Account.Manage;
 
+using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +14,7 @@ public class Diagnostics : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        var localAddresses = new[] { "127.0.0.1", "::1", HttpContext.Connection.LocalIpAddress?.ToString() };
+        var localAddresses = new[] { IPAddress.Loopback.ToString(), IPAddress.IPv6Loopback.ToString(), HttpContext.Connection.LocalIpAddress?.ToString() };
         if (!localAddresses.Contains(HttpContext.Connection.RemoteIpAddress?.ToString()))
         {
             return NotFound();

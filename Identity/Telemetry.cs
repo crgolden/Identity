@@ -14,6 +14,9 @@ public sealed class Telemetry : IDisposable
     private readonly Counter<long> _grantsRevokedCounter;
     private readonly Counter<long> _exceptionCounter;
     private readonly Counter<long> _passkeySignInCounter;
+    private readonly Counter<long> _passwordSignInCounter;
+    private readonly Counter<long> _adminRequestCounter;
+    private readonly Counter<long> _accountRequestCounter;
 
     public Telemetry(IMeterFactory meterFactory, IOptions<TelemetryOptions> telemetryOptions)
     {
@@ -26,6 +29,9 @@ public sealed class Telemetry : IDisposable
         _grantsRevokedCounter = meter.CreateCounter<long>(Metrics.GrantsRevokedCounterName, description: descriptions.GrantsRevokedDescription);
         _exceptionCounter = meter.CreateCounter<long>(Metrics.ExceptionCounterName, description: descriptions.ExceptionDescription);
         _passkeySignInCounter = meter.CreateCounter<long>(Metrics.PasskeySignInCounterName, description: descriptions.PasskeySignInDescription);
+        _passwordSignInCounter = meter.CreateCounter<long>(Metrics.PasswordSignInCounterName, description: descriptions.PasswordSignInDescription);
+        _adminRequestCounter = meter.CreateCounter<long>(Metrics.AdminRequestCounterName, description: descriptions.AdminRequestDescription);
+        _accountRequestCounter = meter.CreateCounter<long>(Metrics.AccountRequestCounterName, description: descriptions.AccountRequestDescription);
     }
 
     internal ActivitySource ActivitySource => _activitySource;
@@ -61,6 +67,31 @@ public sealed class Telemetry : IDisposable
             { Metrics.SyntheticTagName, LabelValue(IsSyntheticUserAgent(userAgent)) },
         });
 
+    public void PasswordSignIn(bool succeeded, bool lockedOut) =>
+        _passwordSignInCounter.Add(1, new TagList
+        {
+            { Metrics.SucceededTagName, LabelValue(succeeded) },
+            { Metrics.LockedOutTagName, LabelValue(lockedOut) },
+        });
+
+    public void AdminRequest(string page, string method, string? clientAddress, bool succeeded, string? userAgent) =>
+        _adminRequestCounter.Add(1, new TagList
+        {
+            { Metrics.PageTagName, page },
+            { Metrics.MethodTagName, method },
+            { Metrics.ClientAddressTagName, clientAddress },
+            { Metrics.SucceededTagName, LabelValue(succeeded) },
+            { Metrics.SyntheticTagName, LabelValue(IsSyntheticUserAgent(userAgent)) },
+        });
+
+    public void AccountRequest(string page, string method, bool succeeded) =>
+        _accountRequestCounter.Add(1, new TagList
+        {
+            { Metrics.PageTagName, page },
+            { Metrics.MethodTagName, method },
+            { Metrics.SucceededTagName, LabelValue(succeeded) },
+        });
+
     public void Dispose() => _activitySource.Dispose();
 
     private static string LabelValue(bool value) => value ? Metrics.TrueLabel : Metrics.FalseLabel;
@@ -81,6 +112,20 @@ public sealed class Telemetry : IDisposable
         internal const string UnknownExceptionType = "Unknown";
 
         internal const string PasskeySignInCounterName = "identity.login.passkey_signins";
+
+        internal const string PasswordSignInCounterName = "identity.login.password_signins";
+
+        internal const string AdminRequestCounterName = "identity.admin.requests";
+
+        internal const string AccountRequestCounterName = "identity.account.requests";
+
+        internal const string PageTagName = "page";
+
+        internal const string MethodTagName = "method";
+
+        internal const string ClientAddressTagName = "client_address";
+
+        internal const string LockedOutTagName = "locked_out";
 
         internal const string SyntheticUserAgentToken = "crgolden-synthetic";
 

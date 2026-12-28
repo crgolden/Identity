@@ -1,9 +1,11 @@
 namespace Identity.Tests.Unit.Extensions;
 
+using System.Diagnostics;
 using System.Net.Mime;
 using System.Security.Claims;
 using System.Text;
 using Duende.IdentityModel;
+using Identity.Auditing;
 using Identity.Extensions;
 using Identity.Tests.Unit.Infrastructure;
 using Microsoft.AspNetCore.Builder;
@@ -214,7 +216,7 @@ public sealed class ApplicationBuilderExtensionsTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 [new Claim(JwtClaimTypes.Subject, subject), new Claim(JwtClaimTypes.Email, email)],
-                Generated.NewTokenFromFirstHalfOfAlphabet(8))),
+                Generated.NewSchemeName())),
         };
 
         // Act
@@ -241,6 +243,59 @@ public sealed class ApplicationBuilderExtensionsTests
         // Assert
         Assert.False(logged.Properties.ContainsKey(global::Identity.Extensions.ApplicationBuilderExtensions.UserIdLogProperty));
         Assert.False(logged.Properties.ContainsKey(global::Identity.Extensions.ApplicationBuilderExtensions.UserEmailLogProperty));
+    }
+
+    [Fact]
+    public void UseCallerTrace_NullApplicationBuilder_Throws()
+    {
+        // Arrange
+        IApplicationBuilder? applicationBuilder = null;
+
+        // Act
+        var exception = Record.Exception(() => applicationBuilder.UseCallerTrace());
+
+        // Assert
+        Assert.IsType<ArgumentNullException>(exception);
+    }
+
+    [Fact]
+    public async Task UseCallerTrace_AuthenticatedUser_NamesTheUserOnTheRequestTrace()
+    {
+        // Arrange
+        var subject = Generated.NewIdentitySub().ToString();
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(JwtClaimTypes.Subject, subject)], Generated.NewSchemeName())),
+        };
+
+        // Act
+        var user = await UserOnTheTraceAsync(context);
+
+        // Assert
+        Assert.Equal(subject, user);
+    }
+
+    [Fact]
+    public async Task UseCallerTrace_AnonymousRequest_NamesNoUser()
+    {
+        // Arrange
+        var context = new DefaultHttpContext();
+
+        // Act
+        var user = await UserOnTheTraceAsync(context);
+
+        // Assert
+        Assert.Null(user);
+    }
+
+    private static async Task<object?> UserOnTheTraceAsync(HttpContext context)
+    {
+        var applicationBuilder = new ApplicationBuilder(new ServiceCollection().BuildServiceProvider());
+        applicationBuilder.UseCallerTrace();
+        applicationBuilder.Run(_ => Task.CompletedTask);
+        using var request = new Activity(Generated.NewSchemeName()).Start();
+        await applicationBuilder.Build()(context);
+        return request.GetTagItem(PrivilegedPageAudit.UserTagName);
     }
 
     private static async Task<LogEvent> LogDownstreamOfUserLogContextAsync(HttpContext context)

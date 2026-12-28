@@ -12,11 +12,13 @@ using Microsoft.Extensions.Options;
 
 internal static class AccountSession
 {
+    private const int SchemeDefaultPort = -1;
+
     public static HttpClient NewClient(IdentityHostFixture fixture) =>
         fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
-            BaseAddress = new UriBuilder(fixture.Factory.ClientOptions.BaseAddress) { Scheme = Uri.UriSchemeHttps, Port = -1 }.Uri,
+            BaseAddress = new UriBuilder(fixture.Factory.ClientOptions.BaseAddress) { Scheme = Uri.UriSchemeHttps, Port = SchemeDefaultPort }.Uri,
         });
 
     public static async Task<HttpClient> SignedInClientAsync(IdentityHostFixture fixture, string email, string password)
@@ -49,7 +51,7 @@ internal static class AccountSession
     public static string ReadValue(string html, string patternFormat, string name)
     {
         var pattern = string.Format(CultureInfo.InvariantCulture, patternFormat, Regex.Escape(name));
-        var match = Regex.Match(html, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+        var match = Regex.Match(html, pattern, RegexOptions.NonBacktracking);
         Assert.True(match.Success, $"The page carries no value for {name}.");
         return WebUtility.HtmlDecode(match.Groups[HtmlFormConstants.ValueGroupName].Value);
     }

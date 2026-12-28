@@ -1,5 +1,6 @@
 namespace Identity.Avatar;
 
+using Duende.IdentityModel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Routing;
 public static class AvatarEndpoints
 {
     internal const string RateLimiterPolicyName = "avatar";
+    internal const int RateLimiterPermitLimit = 120;
     internal const string RoutePattern = "/avatar/{sub}";
     internal const string RedirectCacheControl = "public, max-age=300";
     internal const string EndpointName = "Avatar";
@@ -38,7 +40,7 @@ public static class AvatarEndpoints
 
         var claims = await userManager.GetClaimsAsync(user);
         var stored = claims.FirstOrDefault(
-            x => string.Equals(x.Type, AvatarProfileService.PictureClaimType, StringComparison.Ordinal)
+            x => string.Equals(x.Type, JwtClaimTypes.Picture, StringComparison.Ordinal)
                 && !avatarService.IsOwnComputedUrl(x.Value));
         if (stored is not null
             && Uri.TryCreate(stored.Value, UriKind.Absolute, out var storedUrl)

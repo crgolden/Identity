@@ -307,7 +307,7 @@ EF Core migrations are not used. The `Identity.Data/` SQL Server Database Projec
 Clients, API scopes and identity resources live in `Clients`, `ApiScopes` and `IdentityResources`, added by
 SQL or through the admin UI. Their ids are identity columns, so the same row carries a different id in each
 environment: **write a configuration-store edit as a join on `Name`/`Type`, never on an `Id`**, and read an
-inserted id back rather than assuming it. `Program.cs` calls `AddConfigurationStore` with no
+inserted id back rather than assuming it. `Program.cs` calls `AddEntityFrameworkConfigurationStore` with no
 `AddConfigurationStoreCache`, so such a change is live on the next request with no restart.
 
 ### A claim only reaches a browser if it is on an *identity* resource
@@ -381,7 +381,7 @@ This is self-healing and needs no data migration. Host matching is exact-or-subd
 a way to have their URL silently discarded.
 
 Duende's automatic key management persists rotated IdentityServer signing keys to the `Keys` table via
-`AddOperationalStore`, protected through the same Data Protection key ring configured above. The two
+`AddEntityFrameworkOperationalStore`, protected through the same Data Protection key ring configured above. The two
 lifetimes must match: a signing key written under one key ring is permanently undecryptable once that
 ring is gone. In production this holds by construction (both are durable — Azure Blob Storage + Key
 Vault). Non-production persists the key ring to a local, gitignored `.dataprotection-keys/` folder next
@@ -414,6 +414,7 @@ No Azure credential is constructed outside Production. `DefaultAzureCredential` 
 **Meters:**
 - `Duende.IdentityServer` — built-in token issuance, introspection, secret validation
 - `Identity` — custom UI counters (see below)
+- `Microsoft.AspNetCore.Identity` — every account created, changed or deleted and every sign-in, whichever page did it, external sign-in included
 - ASP.NET Core, HTTP client, .NET runtime instrumentation
 
 **Trace sources:**
@@ -432,8 +433,39 @@ Defined in `Telemetry.cs`, meter name `"Identity"`:
 | `identity.consent.denied` | `client_id`, `scope_count` | `/Account/Manage/Consent` on deny |
 | `identity.grants.revoked` | `client_id` | `/Account/Manage/Grants` on revoke |
 | `identity.exceptions` | `exception.type` | Global exception handler (`HttpContextExtensions.HandleException`) |
+| `identity.login.password_signins` | `succeeded`, `locked_out` | `/Account/Login` on a password attempt |
+| `identity.admin.requests` | `page`, `method`, `client_address`, `succeeded`, `synthetic` | `PrivilegedPageAudit` on every authorized `/Admin` request |
+| `identity.account.requests` | `page`, `method`, `succeeded` | `PrivilegedPageAudit` on every authorized `/Account/Manage` request |
+
+#### Caller and token traces
+
+`UseCallerTrace()` puts the signed-in user's id on each request's span as `enduser.id`. It runs before authorization, so a refused request names its user too.
+
+`AuditedTokenCreation` wraps Duende's token creation and leaves an `identity.token_created` span for every token: `enduser.id`, `oauth.client.id`, `oauth.token.id` (the `jti`), `oauth.token.type`, `oauth.scopes` and `oauth.token.lifetime_seconds`. The token itself is never recorded. An API that puts `oauth.token.id` on its own spans lets one search follow a token from its creation to each use.
+
+#### Privileged page audit
+
+`Auditing/PrivilegedPageAudit.cs` is a page filter on the `/Admin` and `/Account/Manage` folders. Each request it sees writes one `identity.privileged_page` span naming the user, the caller's address, the page, the method, the handler, the route values and the outcome, and adds one to the matching counter. The filter runs after authorization, so a refused request is not counted. `synthetic` comes from the User-Agent, which any caller can send: it labels traffic and proves nothing about who sent it.
+
+#### Security event log
+
+Duende raises an event for each token issued or refused and each client refused, with the client, the caller's address and, for a token, the user, and shows only the last four characters of a token. The consent, device and grants pages raise its events for what a user allows, denies or revokes. `SignInAudit` raises one for every sign-in, whichever page did it, from the application cookie's `OnSignedIn`. It also fires when a page refreshes the cookie after an account change. It records the user's id and never the email. `PrivilegedPageAudit` raises a `PrivilegedPageEvent` through the same service for every request it sees. Duende writes them all to the log at `Information`, under the category `Duende.IdentityServer.Events.DefaultEventService`. `appsettings.json` keeps `Duende.IdentityServer.Events` at `Information`, so they reach Elasticsearch even where the default level is `Warning`. Traces expire within days; this log is the long-lived record of who did what.
 
 ### Security
+
+#### Request limits
+
+`RateLimiting/CallerRateLimits.cs` limits every caller on every path, by IPv4 address or IPv6 /64. `CallerRateLimitOptions` holds two per-minute limits: one for all requests, and a lower one for credential requests, which are anything under `/connect/` and any POST under `/Account/`. Both are required: production reads them from App Service settings, a local run from `appsettings.Development.json`, and the app does not start without them. A caller over a limit gets `429` with a `Retry-After` in seconds. `UseRateLimiter()` runs before `UseIdentityServer()`, because IdentityServer answers its own endpoints and a later limiter would never see them.
+
+The limits contain one caller. They do not stop a flood spread over many addresses, which has to be stopped in front of the app.
+
+#### Ending other sessions
+
+`SessionSecurityOptions.SecurityStampCheckInterval` sets how soon a changed password or security stamp ends every other session of that account.
+
+#### Client claims
+
+`ClientImpersonationValidator` refuses any client that carries claims whose prefix is not IdentityServer's default `client_`. Without the prefix, a client's own claims reach an API under the same names as a user's, so a machine token could carry `churches.mod` or `curator.admin`.
 
 #### Security headers
 

@@ -1,4 +1,3 @@
-const redirectUri = document.body.dataset.redirectUri;
-if (redirectUri) {
-    window.location.replace(redirectUri);
+if (document.body.dataset.redirectUri) {
+    window.location.replace(document.body.dataset.redirectUri);
 }

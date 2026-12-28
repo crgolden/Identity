@@ -34,7 +34,7 @@ public class CreateTests
         // Arrange
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.IdentityProviders.Add(It.IsAny<IdentityProvider>())).Returns(MockDbSetHelper.DetachedEntry<IdentityProvider>());
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var provider = new IdentityProvider { Scheme = SchemeName };
         var model = new Create(ctx.Object) { IdentityProvider = provider };
 

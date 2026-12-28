@@ -15,7 +15,6 @@ using Moq;
 [Trait("Category", "Unit")]
 public sealed class ErrorTests : IDisposable
 {
-    private const char NullCharacter = '\0';
     private const char LineFeed = '\n';
     private const char CarriageReturn = '\r';
 
@@ -24,7 +23,7 @@ public sealed class ErrorTests : IDisposable
     public static TheoryData<string?> RequestIdsWithNothingToShow() => new()
     {
         (string?)null,
-        new string(LineFeed, 1),
+        LineFeed.ToString(),
         new string([CarriageReturn, LineFeed]),
     };
 
@@ -387,7 +386,7 @@ public sealed class ErrorTests : IDisposable
     public void ShowRequestId_NullCharacterOnly_IsTrue()
     {
         // Arrange
-        var model = BuildModelWithRequestId(new string(NullCharacter, 1));
+        var model = BuildModelWithRequestId(char.MinValue.ToString());
 
         // Act
         var shown = model.ShowRequestId;

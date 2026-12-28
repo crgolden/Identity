@@ -124,10 +124,28 @@ jobs:
             exit 1
           }
 
-      - name: Upload walker results and artifacts
+      - name: Encrypt the walk's results and recordings
+        if: always()
+        env:
+          WALKER_ARTIFACTS_CERTIFICATE: ${{ vars.WALKER_ARTIFACTS_CERTIFICATE }}
+        run: |
+          $results = "${{ github.workspace }}/walker/${{ vars.PLAYWRIGHT_TEST_RESULTS_FOLDER_NAME }}"
+          if (-not (Test-Path $results)) {
+            Write-Output '::warning::The walk left no results or recordings to keep.'
+            exit 0
+          }
+          $certificate = "$env:RUNNER_TEMP/walker-artifacts.pem"
+          $archive = "$env:RUNNER_TEMP/walk.tar.gz"
+          Set-Content -Path $certificate -Value $env:WALKER_ARTIFACTS_CERTIFICATE
+          tar -czf $archive -C $results .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -in $archive -out "$archive.cms" $certificate
+          exit $LASTEXITCODE
+
+      - name: Upload the encrypted walk
         uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: identity-walker-artifacts
-          path: walker/${{ vars.PLAYWRIGHT_TEST_RESULTS_FOLDER_NAME }}/
+          name: synthetic-walk-encrypted
+          path: ${{ runner.temp }}/walk.tar.gz.cms
           if-no-files-found: warn

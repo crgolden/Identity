@@ -63,7 +63,7 @@ public sealed class AdminListSteps(BrowserScenario scenario, ListOwner owner)
     {
         Assert.Equal(collection, Editor.Collection);
         await Assertions.Expect(scenario.Page).ToHaveURLAsync(Editor.DetailsUrl);
-        await Assertions.Expect(scenario.Page.Locator($"{Editor.RowIdPrefix}{EntryRowId}")).ToHaveCountAsync(0);
+        await Assertions.Expect(scenario.Page.Locator($"{Editor.RowIdPrefix}{EntryRowId}")).ToHaveCountAsync(ElementCountConstants.None);
     }
 
     [Then("its {word} show the changed entry")]

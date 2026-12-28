@@ -1,6 +1,9 @@
+Set-StrictMode -Version Latest
+$script:usageMessage = 'Use-TestDatabase.ps1 was given no command to run'
+
 [string[]]$Command = @($args)
 if (-not $Command.Count) {
-    Write-Host 'Use-TestDatabase.ps1 was given no command to run'
+    Write-Host $script:usageMessage
     exit 1
 }
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

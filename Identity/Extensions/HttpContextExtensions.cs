@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Diagnostics;
 
 public static class HttpContextExtensions
 {
+    internal const string HtmlMediaType = "text/html";
+
     public static async Task HandleException(this HttpContext context)
     {
         var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
@@ -24,9 +26,9 @@ public static class HttpContextExtensions
             .GetRequiredService<Telemetry>()
             .ExceptionOccurred(exception?.GetType().Name ?? Telemetry.Metrics.UnknownExceptionType);
 
-        if (context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase))
+        if (context.Request.Headers.Accept.ToString().Contains(HtmlMediaType, StringComparison.OrdinalIgnoreCase))
         {
-            context.Response.Redirect("/Error");
+            context.Response.Redirect(PageRoutes.Error);
         }
         else
         {

@@ -30,7 +30,7 @@ public sealed class GravatarServiceTests : IDisposable
     public void IsOwnComputedUrl_UrlOnASingleLetterSubdomainOfTheGravatarHost_IsTrue()
     {
         // Arrange
-        var singleLetterSubdomain = Generated.LowercaseToken(1);
+        var singleLetterSubdomain = Generated.NewLowercaseLetter();
         var subdomainUrl = AbsoluteUrlOn(singleLetterSubdomain + '.' + GravatarService.GravatarHost);
         var service = new GravatarService(_harness.Telemetry);
 

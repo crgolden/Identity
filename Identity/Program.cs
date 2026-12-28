@@ -1,12 +1,14 @@
 using System.Diagnostics;
 using Azure.Identity;
 using Duende.IdentityServer;
+using Duende.IdentityServer.Services;
 using Elastic.Ingest.Elasticsearch;
 using Elastic.Ingest.Elasticsearch.DataStreams;
 using Elastic.Serilog.Sinks;
 using Elastic.Transport;
 using Google.Apis.Auth.AspNetCore3;
 using Identity;
+using Identity.Auditing;
 using Identity.Avatar;
 using Identity.CAPTCHA;
 using Identity.Extensions;
@@ -15,11 +17,13 @@ using Identity.Pages;
 using Identity.Pages.Account;
 using Identity.Pages.Account.Manage;
 using Identity.Pages.Admin;
+using Identity.RateLimiting;
+using Identity.SessionSecurity;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -37,25 +41,31 @@ Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger()
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-    string googleClientId = builder.Configuration.GetRequired<string>("GoogleClientId"),
-        googleClientSecret = builder.Configuration.GetRequired<string>("GoogleClientSecret"),
-        reCAPTCHASiteKey = builder.Configuration.GetRequired<string>("ReCAPTCHASiteKey"),
-        reCAPTCHASecretKey = builder.Configuration.GetRequired<string>("ReCAPTCHASecretKey");
+    string googleClientId = builder.Configuration.GetRequired<string>(SettingKeys.GoogleClientId),
+        googleClientSecret = builder.Configuration.GetRequired<string>(SettingKeys.GoogleClientSecret),
+        reCAPTCHASiteKey = builder.Configuration.GetRequired<string>(SettingKeys.ReCAPTCHASiteKey),
+        reCAPTCHASecretKey = builder.Configuration.GetRequired<string>(SettingKeys.ReCAPTCHASecretKey);
     var sqlConnectionStringBuilderSection = builder.Configuration.GetRequiredSection(nameof(SqlConnectionStringBuilder));
     var sqlConnectionStringBuilder = sqlConnectionStringBuilderSection.Get<SqlConnectionStringBuilder>() ?? throw new InvalidOperationException($"Invalid '{nameof(SqlConnectionStringBuilder)}' section.");
     var corsPolicySection = builder.Configuration.GetRequiredSection(nameof(CorsPolicy));
     var corsPolicy = corsPolicySection.Get<CorsPolicy>() ?? throw new InvalidOperationException($"Invalid '{nameof(CorsPolicy)}' section.");
-    var recaptchaVerifyEndpoint = builder.Configuration.GetRequired<Uri>("RecaptchaVerifyEndpoint");
-    var recaptchaScriptEndpoint = builder.Configuration.GetRequired<Uri>("RecaptchaScriptEndpoint");
+    var recaptchaVerifyEndpoint = builder.Configuration.GetRequired<Uri>(SettingKeys.RecaptchaVerifyEndpoint);
+    var recaptchaScriptEndpoint = builder.Configuration.GetRequired<Uri>(SettingKeys.RecaptchaScriptEndpoint);
     var accountEmailSettings = AccountEmailSettings.Read(builder.Configuration);
-    var errorExplanations = builder.Configuration.GetRequiredSection("ErrorExplanations").Get<ErrorExplanation[]>() ?? throw new InvalidOperationException("Invalid 'ErrorExplanations' section.");
-    var adminSections = builder.Configuration.GetRequiredSection("AdminSections").Get<AdminSection[]>() ?? throw new InvalidOperationException("Invalid 'AdminSections' section.");
-    var manageSections = builder.Configuration.GetRequiredSection("ManageSections").Get<ManageSection[]>() ?? throw new InvalidOperationException("Invalid 'ManageSections' section.");
+    var errorExplanations = builder.Configuration.GetRequiredSection(SettingKeys.ErrorExplanations).Get<ErrorExplanation[]>() ?? throw new InvalidOperationException("Invalid 'ErrorExplanations' section.");
+    var adminSections = builder.Configuration.GetRequiredSection(SettingKeys.AdminSections).Get<AdminSection[]>() ?? throw new InvalidOperationException("Invalid 'AdminSections' section.");
+    var manageSections = builder.Configuration.GetRequiredSection(SettingKeys.ManageSections).Get<ManageSection[]>() ?? throw new InvalidOperationException("Invalid 'ManageSections' section.");
     var authenticatorOptions = builder.Configuration.GetRequiredSection(nameof(AuthenticatorOptions)).Get<AuthenticatorOptions>() ?? throw new InvalidOperationException($"Invalid '{nameof(AuthenticatorOptions)}' section.");
     var consentOptions = builder.Configuration.GetRequiredSection(nameof(ConsentOptions)).Get<ConsentOptions>() ?? throw new InvalidOperationException($"Invalid '{nameof(ConsentOptions)}' section.");
     var telemetryOptions = builder.Configuration.GetRequiredSection(nameof(TelemetryOptions)).Get<TelemetryOptions>() ?? throw new InvalidOperationException($"Invalid '{nameof(TelemetryOptions)}' section.");
 
-    var passkeyOrigin = new Uri(builder.Configuration.GetRequired<string>("PasskeyOrigin"));
+    var callerRateLimitOptionsSection = builder.Configuration.GetRequiredSection(nameof(CallerRateLimitOptions));
+    var callerRateLimitOptions = new CallerRateLimitOptions(
+        callerRateLimitOptionsSection.GetRequired<int>(nameof(CallerRateLimitOptions.RequestsPerMinute)),
+        callerRateLimitOptionsSection.GetRequired<int>(nameof(CallerRateLimitOptions.CredentialRequestsPerMinute)));
+    var sessionSecurityOptions = builder.Configuration.GetRequiredSection(nameof(SessionSecurityOptions)).Get<SessionSecurityOptions>() ?? throw new InvalidOperationException($"Invalid '{nameof(SessionSecurityOptions)}' section.");
+
+    var passkeyOrigin = new Uri(builder.Configuration.GetRequired<string>(SettingKeys.PasskeyOrigin));
     builder.Services.Configure<IdentityPasskeyOptions>(identityPasskeyOptions =>
         identityPasskeyOptions.ValidateOrigin = context =>
             ValueTask.FromResult(
@@ -73,14 +83,14 @@ try
         var defaultAzureCredentialOptionsSection = builder.Configuration.GetRequiredSection(nameof(DefaultAzureCredentialOptions));
         var defaultAzureCredentialOptions = defaultAzureCredentialOptionsSection.Get<DefaultAzureCredentialOptions>() ?? throw new InvalidOperationException($"Invalid '{nameof(DefaultAzureCredentialOptions)}' section.");
         var tokenCredential = new DefaultAzureCredential(defaultAzureCredentialOptions);
-        Uri blobUri = builder.Configuration.GetRequired<Uri>("BlobUri"),
-            dataProtectionKeyIdentifier = builder.Configuration.GetRequired<Uri>("DataProtectionKeyIdentifier"),
-            elasticsearchNode = builder.Configuration.GetRequired<Uri>("ElasticsearchNode");
-        string applicationName = builder.Configuration.GetRequired<string>("WEBSITE_SITE_NAME"),
-            serviceBusNamespace = builder.Configuration.GetRequired<string>("ServiceBusNamespace");
-        var elasticsearchUsername = builder.Configuration.GetRequired<string>("ElasticsearchUsername");
-        var elasticsearchPassword = builder.Configuration.GetRequired<string>("ElasticsearchPassword");
-        builder.Services.Configure<AspNetCoreTraceInstrumentationOptions>(options => options.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase));
+        Uri blobUri = builder.Configuration.GetRequired<Uri>(SettingKeys.BlobUri),
+            dataProtectionKeyIdentifier = builder.Configuration.GetRequired<Uri>(SettingKeys.DataProtectionKeyIdentifier),
+            elasticsearchNode = builder.Configuration.GetRequired<Uri>(SettingKeys.ElasticsearchNode);
+        string applicationName = builder.Configuration.GetRequired<string>(SettingKeys.WebsiteSiteName),
+            serviceBusNamespace = builder.Configuration.GetRequired<string>(SettingKeys.ServiceBusNamespace);
+        var elasticsearchUsername = builder.Configuration.GetRequired<string>(SettingKeys.ElasticsearchUsername);
+        var elasticsearchPassword = builder.Configuration.GetRequired<string>(SettingKeys.ElasticsearchPassword);
+        builder.Services.Configure<AspNetCoreTraceInstrumentationOptions>(options => options.Filter = context => !context.Request.Path.StartsWithSegments(PageRoutes.Health, StringComparison.OrdinalIgnoreCase));
         builder.Logging.AddOpenTelemetry(openTelemetryLoggerOptions =>
         {
             openTelemetryLoggerOptions.IncludeFormattedMessage = true;
@@ -97,7 +107,7 @@ try
                     [elasticsearchNode],
                     elasticsearchSinkOptions =>
                     {
-                        elasticsearchSinkOptions.DataStream = new DataStreamName("logs", "app", nameof(Identity));
+                        elasticsearchSinkOptions.DataStream = new DataStreamName(HostingConstants.LogDataStreamType, HostingConstants.LogDataStreamDataset, nameof(Identity));
                         elasticsearchSinkOptions.BootstrapMethod = BootstrapMethod.Failure;
                         elasticsearchSinkOptions.TextFormatting.MapCustom = (ecsDocument, _) =>
                         {
@@ -113,17 +123,19 @@ try
                     }))
             .AddOpenTelemetry()
             .ConfigureResource(resourceBuilder => resourceBuilder
-                .AddService(applicationName, null, typeof(Program).Assembly.GetName().Version?.ToString() ?? "0.0.0")
-                .AddAttributes(new Dictionary<string, object>(1)
+                .AddService(applicationName, null, typeof(Program).Assembly.GetName().Version?.ToString() ?? HostingConstants.UnversionedAssembly)
+                .AddAttributes(new Dictionary<string, object>
                 {
-                    ["deployment.environment"] = builder.Environment.EnvironmentName.ToLowerInvariant()
+                    [HostingConstants.DeploymentEnvironmentAttribute] = builder.Environment.EnvironmentName.ToLowerInvariant()
                 }))
             .WithMetrics(meterProviderBuilder => meterProviderBuilder
                 .AddMeter(Duende.IdentityServer.Telemetry.ServiceName)
                 .AddMeter(Identity.Telemetry.SourceName)
-                .AddMeter("Microsoft.AspNetCore.Hosting")
+                .AddMeter(HostingConstants.HostingMeterName)
+                .AddMeter(HostingConstants.RateLimitingMeterName)
+                .AddMeter(HostingConstants.AccountMeterName)
                 .AddRuntimeInstrumentation()
-                .AddOtlpExporter(o => o.Endpoint = new Uri(builder.Configuration.GetRequired<string>("AlloyEndpoint"))))
+                .AddOtlpExporter(o => o.Endpoint = new Uri(builder.Configuration.GetRequired<string>(SettingKeys.AlloyEndpoint))))
             .WithTracing(tracerProviderBuilder => tracerProviderBuilder
                 .SetSampler(new AlwaysOnSampler())
                 .AddAspNetCoreInstrumentation()
@@ -135,7 +147,7 @@ try
                 .AddSource(IdentityServerConstants.Tracing.Stores)
                 .AddSource(IdentityServerConstants.Tracing.Validation)
                 .AddEntityFrameworkCoreInstrumentation()
-                .AddOtlpExporter(o => o.Endpoint = new Uri(builder.Configuration.GetRequired<string>("AlloyEndpoint"))))
+                .AddOtlpExporter(o => o.Endpoint = new Uri(builder.Configuration.GetRequired<string>(SettingKeys.AlloyEndpoint))))
             .Services
             .AddDataProtection()
             .SetApplicationName(applicationName)
@@ -154,9 +166,9 @@ try
             .AddSerilog((serviceProvider, loggerConfiguration) => loggerConfiguration
                 .ReadFrom.Configuration(builder.Configuration)
                 .ReadFrom.Services(serviceProvider)
-                .Filter.ByExcluding(Matching.FromSource("Duende.IdentityServer.Diagnostics.Summary")))
+                .Filter.ByExcluding(Matching.FromSource(HostingConstants.DiagnosticsSummarySource)))
             .AddDataProtection()
-            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, ".dataprotection-keys"))).Services
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, HostingConstants.DataProtectionKeysFolder))).Services
             .AddAzureClients(azureClientFactoryBuilder =>
             {
                 azureClientFactoryBuilder.AddServiceBusClient(serviceBusConnectionString).WithName(ServiceBusNames.ClientName);
@@ -188,22 +200,29 @@ try
             identityServerOptions.Events.RaiseFailureEvents = true;
             identityServerOptions.Events.RaiseSuccessEvents = true;
             identityServerOptions.UserInteraction.ConsentUrl = PageRoutes.Consent;
-            identityServerOptions.UserInteraction.ErrorUrl = "/Error";
+            identityServerOptions.UserInteraction.ErrorUrl = PageRoutes.Error;
             identityServerOptions.UserInteraction.LoginUrl = PageRoutes.Login;
             identityServerOptions.UserInteraction.LogoutUrl = PageRoutes.Logout;
         })
         .AddAspNetIdentity<IdentityUser<Guid>>()
         .AddProfileService<AvatarProfileService>()
+        .AddClientConfigurationValidator<ClientImpersonationValidator>()
         .AddLicenseSummary()
-        .AddConfigurationStore<ApplicationDbContext>(configurationStoreOptions =>
+        .AddEntityFrameworkConfigurationStore<ApplicationDbContext>(configurationStoreOptions =>
         {
             configurationStoreOptions.EnablePooling = true;
         })
         .AddClientStore<SingleQueryClientStore>()
-        .AddOperationalStore<ApplicationDbContext>(operationalStoreOptions =>
+        .AddEntityFrameworkOperationalStore<ApplicationDbContext>(operationalStoreOptions =>
         {
             operationalStoreOptions.EnablePooling = true;
         }).Services
+        .AddTransient<DefaultTokenCreationService>()
+        .AddTransient<ITokenCreationService>(serviceProvider => new AuditedTokenCreation(
+            serviceProvider.GetRequiredService<DefaultTokenCreationService>(),
+            serviceProvider.GetRequiredService<Identity.Telemetry>()))
+        .ConfigureApplicationCookie(cookieOptions => cookieOptions.Events.OnSignedIn = SignInAudit.RaiseSignedIn)
+        .Configure<SecurityStampValidatorOptions>(securityStampOptions => securityStampOptions.ValidationInterval = sessionSecurityOptions.SecurityStampCheckInterval)
         .AddAuthentication()
         .AddGoogleOpenIdConnect(
             GoogleOpenIdConnectDefaults.AuthenticationScheme,
@@ -235,18 +254,10 @@ try
         .AddRateLimiter(rateLimiterOptions =>
         {
             rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            rateLimiterOptions.AddFixedWindowLimiter(AvatarEndpoints.RateLimiterPolicyName, fixedWindowOptions =>
-            {
-                fixedWindowOptions.PermitLimit = 120;
-                fixedWindowOptions.Window = TimeSpan.FromMinutes(1);
-                fixedWindowOptions.QueueLimit = 0;
-            });
-            rateLimiterOptions.AddFixedWindowLimiter(PasskeyEndpoints.RateLimiterPolicyName, fixedWindowOptions =>
-            {
-                fixedWindowOptions.PermitLimit = 240;
-                fixedWindowOptions.Window = TimeSpan.FromMinutes(1);
-                fixedWindowOptions.QueueLimit = 0;
-            });
+            rateLimiterOptions.OnRejected = CallerRateLimits.TellCallerWhenToRetry;
+            rateLimiterOptions.GlobalLimiter = CallerRateLimits.CreateGlobalLimiter(callerRateLimitOptions);
+            rateLimiterOptions.AddPolicy(AvatarEndpoints.RateLimiterPolicyName, context => CallerRateLimits.PerCaller(context, AvatarEndpoints.RateLimiterPermitLimit));
+            rateLimiterOptions.AddPolicy(PasskeyEndpoints.RateLimiterPolicyName, context => CallerRateLimits.PerCaller(context, PasskeyEndpoints.RateLimiterPermitLimit));
         })
         .AddCors()
         .Configure<ForwardedHeadersOptions>(forwardedHeadersOptions =>
@@ -264,7 +275,14 @@ try
         {
             razorPagesOptions.Conventions.AuthorizeFolder(
                 AuthorizationNames.AdminFolder, AuthorizationNames.AdminPolicy);
+            razorPagesOptions.Conventions.AuthorizeFolder(
+                AuthorizationNames.ManageFolder);
+            razorPagesOptions.Conventions.AddFolderApplicationModelConvention(
+                AuthorizationNames.AdminFolder, page => page.Filters.Add(new ServiceFilterAttribute<PrivilegedPageAudit>()));
+            razorPagesOptions.Conventions.AddFolderApplicationModelConvention(
+                AuthorizationNames.ManageFolder, page => page.Filters.Add(new ServiceFilterAttribute<PrivilegedPageAudit>()));
         }).Services
+        .AddTransient<PrivilegedPageAudit>()
         .AddProblemDetails()
         .AddHealthChecks()
         .AddDbContextCheck<ApplicationDbContext>();
@@ -303,14 +321,15 @@ try
     webApplication
         .UseHttpsRedirection()
         .UseRouting()
+        .UseRateLimiter()
         .UseIdentityServer()
         .UseCors(corsPolicyBuilder =>
         {
             corsPolicyBuilder.WithOrigins(corsPolicy.Origins.ToArray());
         })
+        .UseCallerTrace()
         .UseAuthorization()
         .UseUserLogContext();
-    webApplication.UseRateLimiter();
     webApplication.MapAdditionalIdentityEndpoints();
     webApplication.MapAvatarEndpoint();
     webApplication.MapHealthChecks(PageRoutes.Health).DisableHttpMetrics();
@@ -320,7 +339,7 @@ try
 }
 catch (Exception ex) when (ex is not HostAbortedException)
 {
-    Log.Fatal(ex, "Application terminated unexpectedly");
+    Log.Fatal(ex, HostingConstants.TerminatedUnexpectedly);
 }
 finally
 {

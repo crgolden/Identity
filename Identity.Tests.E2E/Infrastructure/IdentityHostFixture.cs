@@ -1,6 +1,7 @@
 namespace Identity.Tests.E2E.Infrastructure;
 
 using System.Linq.Expressions;
+using Duende.IdentityServer;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Identity.Pages.Account;
 using Microsoft.AspNetCore.Identity;
@@ -122,7 +123,7 @@ public abstract class IdentityHostFixture : IAsyncLifetime
         {
             ClientId = clientId,
             ClientName = Generated.NewDisplayName(),
-            ProtocolType = OidcStandardConstants.OidcProtocol,
+            ProtocolType = IdentityServerConstants.ProtocolTypes.OpenIdConnect,
             RequireClientSecret = false
         };
         db.Clients.Add(client);

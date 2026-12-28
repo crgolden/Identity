@@ -1,6 +1,7 @@
 namespace Identity.Tests.Integration.Security;
 
 using System.Net;
+using Identity.Extensions;
 using Identity.Tests.Integration.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -33,7 +34,7 @@ public sealed class AntiforgeryTests(IntegrationFixture fixture)
             AllowAutoRedirect = false
         });
         var response = await client.PostAsync(
-            "/Account/PasskeyCreationOptions",
+            PasskeyEndpoints.CreationOptionsPath,
             content: null,
             TestContext.Current.CancellationToken);
 
@@ -48,7 +49,7 @@ public sealed class AntiforgeryTests(IntegrationFixture fixture)
             AllowAutoRedirect = false
         });
         var response = await client.PostAsync(
-            $"/Account/PasskeyRequestOptions?username={Uri.EscapeDataString(Generated.NewEmailAddress())}",
+            $"{PasskeyEndpoints.RequestOptionsPath}?username={Uri.EscapeDataString(Generated.NewEmailAddress())}",
             content: null,
             TestContext.Current.CancellationToken);
 

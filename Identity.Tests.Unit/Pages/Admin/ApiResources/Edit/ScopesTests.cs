@@ -61,7 +61,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object) { Resources = [new ApiResourceScope { Id = 0, Scope = PostedScopeName }] };
 
         // Act
@@ -99,7 +99,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object) { Resources = [] };
 
         // Act
@@ -118,7 +118,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object) { Resources = [new ApiResourceScope { Id = ExistingEntityId, Scope = PostedScopeName }] };
 
         // Act
@@ -140,7 +140,7 @@ public class ScopesTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Scopes(ctx.Object)
         {
             Resources =
@@ -217,7 +217,7 @@ public class ScopesTests
         var model = new Scopes(ctx.Object) { Resources = [new ApiResourceScope { Id = ExistingEntityId, Scope = ExistingScopeName }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -236,7 +236,7 @@ public class ScopesTests
         var model = new Scopes(ctx.Object) { Resources = [row] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, -1);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.RowIndexBeforeTheFirst);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -273,7 +273,7 @@ public class ScopesTests
         var model = new Scopes(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

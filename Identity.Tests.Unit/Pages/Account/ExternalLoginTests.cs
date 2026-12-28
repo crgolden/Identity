@@ -3,6 +3,7 @@ namespace Identity.Tests.Unit.Pages.Account;
 using System.Globalization;
 using System.Security.Claims;
 using Azure.Messaging.ServiceBus;
+using Duende.IdentityModel;
 using Identity.Pages.Account;
 using Identity.Tests.Unit.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
@@ -606,7 +607,7 @@ public sealed class ExternalLoginTests
         if (emailVerified.HasValue)
         {
             claims.Add(new Claim(
-                ExternalLogin.EmailVerifiedClaimType,
+                JwtClaimTypes.EmailVerified,
                 emailVerified.Value.ToString(CultureInfo.InvariantCulture)));
         }
 

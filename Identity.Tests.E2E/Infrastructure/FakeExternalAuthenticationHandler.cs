@@ -3,8 +3,7 @@ namespace Identity.Tests.E2E.Infrastructure;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Identity.Avatar;
-using Identity.Pages.Account;
+using Duende.IdentityModel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -45,17 +44,17 @@ public sealed class FakeExternalAuthenticationHandler(
             var emailVerified = payload.EmailVerified.Value
                 ? OidcStandardConstants.ClaimValueTrue
                 : OidcStandardConstants.ClaimValueFalse;
-            claims.Add(new Claim(ExternalLogin.EmailVerifiedClaimType, emailVerified));
+            claims.Add(new Claim(JwtClaimTypes.EmailVerified, emailVerified));
         }
 
         if (payload.Name is not null)
         {
-            claims.Add(new Claim(OidcStandardConstants.NameClaim, payload.Name));
+            claims.Add(new Claim(JwtClaimTypes.Name, payload.Name));
         }
 
         if (payload.Picture is not null)
         {
-            claims.Add(new Claim(AvatarProfileService.PictureClaimType, payload.Picture));
+            claims.Add(new Claim(JwtClaimTypes.Picture, payload.Picture));
         }
 
         if (payload.GivenName is not null)

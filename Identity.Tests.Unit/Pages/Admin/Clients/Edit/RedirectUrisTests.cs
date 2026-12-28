@@ -63,7 +63,7 @@ public class RedirectUrisTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new RedirectUris(ctx.Object)
         {
             Resources = [new ClientRedirectUri { Id = 0, RedirectUri = PostedUri }],
@@ -104,7 +104,7 @@ public class RedirectUrisTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new RedirectUris(ctx.Object) { Resources = [] };
 
         // Act
@@ -123,7 +123,7 @@ public class RedirectUrisTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new RedirectUris(ctx.Object)
         {
             Resources = [new ClientRedirectUri { Id = ExistingEntityId, RedirectUri = PostedUri }],
@@ -181,7 +181,7 @@ public class RedirectUrisTests
         var model = new RedirectUris(ctx.Object) { Resources = [new ClientRedirectUri { Id = ExistingEntityId, RedirectUri = ExistingUri }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -198,7 +198,7 @@ public class RedirectUrisTests
         var model = new RedirectUris(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

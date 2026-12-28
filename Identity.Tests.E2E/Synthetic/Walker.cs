@@ -4,6 +4,8 @@ using Microsoft.Playwright;
 
 internal static class Walker
 {
+    private const int NoStepsExecuted = 0;
+
     public static async Task<int> WalkAsync(
         IPage page,
         IReadOnlyList<WalkerAction> actions,
@@ -11,7 +13,7 @@ internal static class Walker
         int steps)
     {
         var rng = new WalkerRng(seed);
-        var executedSteps = 0;
+        var executedSteps = NoStepsExecuted;
 
         for (var stepIndex = 1; stepIndex <= steps; stepIndex += 1)
         {

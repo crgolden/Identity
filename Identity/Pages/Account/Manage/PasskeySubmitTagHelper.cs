@@ -31,6 +31,10 @@ public class PasskeySubmitTagHelper : TagHelper
 
     internal const string ButtonClosingTag = "</button>";
 
+    private const string OpeningTagEnd = ">";
+
+    private const char AttributeSeparator = ' ';
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAntiforgery _antiforgery;
 
@@ -72,10 +76,10 @@ public class PasskeySubmitTagHelper : TagHelper
         foreach (var buttonAttribute in buttonAttributes)
         {
             buttonAttribute.WriteTo(htmlWriter, Default);
-            await htmlWriter.WriteAsync(" ");
+            await htmlWriter.WriteAsync(AttributeSeparator);
         }
 
-        await htmlWriter.WriteAsync(">");
+        await htmlWriter.WriteAsync(OpeningTagEnd);
         if (!IsNullOrWhiteSpace(buttonContent))
         {
             await htmlWriter.WriteAsync(buttonContent);
@@ -90,7 +94,7 @@ public class PasskeySubmitTagHelper : TagHelper
         await WriteAttributeAsync(htmlWriter, RequestTokenNameAttributeName, tokens.HeaderName);
         await WriteAttributeAsync(htmlWriter, RequestTokenValueAttributeName, tokens.RequestToken);
         await WriteAttributeAsync(htmlWriter, AutofillAttributeName, Autofill ? AutofillOn : AutofillOff);
-        await htmlWriter.WriteAsync(">");
+        await htmlWriter.WriteAsync(OpeningTagEnd);
         await htmlWriter.WriteAsync($"</{TagName}>");
         output.TagName = null;
         output.Attributes.Clear();

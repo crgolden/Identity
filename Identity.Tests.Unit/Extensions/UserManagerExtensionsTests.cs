@@ -1,6 +1,7 @@
 namespace Identity.Tests.Unit.Extensions;
 
 using System.Security.Claims;
+using Duende.IdentityModel;
 using Identity.Extensions;
 using Identity.Tests.Unit.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -26,7 +27,7 @@ public sealed class UserManagerExtensionsTests
         [
             new Claim(ClaimTypes.Email, Generated.NewEmailAddress()),
             new Claim(ClaimTypes.GivenName, Generated.NewGivenName()),
-            new Claim(Identity.Avatar.AvatarProfileService.PictureClaimType, Generated.NewPictureAddress())
+            new Claim(JwtClaimTypes.Picture, Generated.NewPictureAddress())
         ];
         var principal = new ClaimsPrincipal(new ClaimsIdentity(principalClaims));
 

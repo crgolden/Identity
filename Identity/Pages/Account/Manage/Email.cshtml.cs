@@ -177,7 +177,7 @@ public class Email : PageModel
     {
         [Required]
         [EmailAddress]
-        [Display(Name = "New email")]
+        [Display(Name = InputLabels.NewEmail)]
         public string? NewEmail { get; set; }
     }
 }

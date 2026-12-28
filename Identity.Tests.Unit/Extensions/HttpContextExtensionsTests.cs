@@ -103,7 +103,7 @@ public sealed class HttpContextExtensionsTests : IDisposable
         await context.HandleException();
 
         // Assert
-        Assert.Equal(1, exceptionCounter.Total);
+        Assert.Equal(TestValues.SingleEmission, exceptionCounter.Total);
         Assert.Equal(nameof(InvalidOperationException), exceptionCounter.ExceptionType);
     }
 

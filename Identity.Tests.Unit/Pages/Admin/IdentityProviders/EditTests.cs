@@ -63,7 +63,7 @@ public class EditTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([provider]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.IdentityProviders).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Edit(ctx.Object) { IdentityProvider = new IdentityProvider { Scheme = UpdatedSchemeName, DisplayName = Generated.NewClientName() } };
 
         // Act

@@ -8,7 +8,6 @@ using Identity.Tests.E2E.Infrastructure;
 [Trait("Category", "Walker")]
 public sealed class IdentityWalkerTests : IClassFixture<IdentityWalkerFixture>
 {
-    private const int PersonaCount = 2;
     private const string AdminCardSelector = $"[id^='{AdminSection.CardIdPrefix}']";
     private const string ManageSectionLinkSelector = $"[id^='{ManageSection.LinkIdPrefix}']";
 
@@ -22,7 +21,7 @@ public sealed class IdentityWalkerTests : IClassFixture<IdentityWalkerFixture>
         var settings = _fixture.Settings;
         var seed = ResolveSeed();
         var steps = ResolveStepBudget(settings);
-        var memberSteps = steps / PersonaCount;
+        var memberSteps = steps / IdentityWalkerConstants.PersonaCount;
         var adminSteps = steps - memberSteps;
 
         var (context, page) = await _fixture.NewPageAsync(PlaywrightSuite.Walker);
@@ -87,5 +86,5 @@ public sealed class IdentityWalkerTests : IClassFixture<IdentityWalkerFixture>
     }
 
     private static int ResolveStepBudget(WalkerSettings settings) =>
-        EnvironmentSetting.Count("SYNTHETIC_STEPS", settings.DefaultStepBudget, PersonaCount, settings.MaxStepBudget);
+        EnvironmentSetting.Count("SYNTHETIC_STEPS", settings.DefaultStepBudget, IdentityWalkerConstants.PersonaCount, settings.MaxStepBudget);
 }

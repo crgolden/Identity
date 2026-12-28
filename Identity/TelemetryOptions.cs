@@ -5,4 +5,7 @@ public sealed record TelemetryOptions(
     string ConsentDeniedDescription,
     string GrantsRevokedDescription,
     string ExceptionDescription,
-    string PasskeySignInDescription);
+    string PasskeySignInDescription,
+    string PasswordSignInDescription,
+    string AdminRequestDescription,
+    string AccountRequestDescription);

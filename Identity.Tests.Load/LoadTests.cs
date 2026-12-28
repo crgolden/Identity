@@ -8,8 +8,8 @@ using Microsoft.Extensions.DependencyInjection;
 [Collection(LoadCollection.Name)]
 public sealed class LoadTests : IDisposable
 {
-    private const string LoginPath = PageRoutes.Login;
-    private const string HealthPath = PageRoutes.Health;
+    private const int NoFailures = 0;
+    private const double NoFailRate = 0.0;
 
     private readonly HttpClient _httpClient;
     private readonly LoadSettings _settings;
@@ -36,7 +36,7 @@ public sealed class LoadTests : IDisposable
     [Fact]
     public async Task LoginPage_UnderConcurrentLoad_HasNegligibleFailures() =>
         await AssertFailRateWithinCeilingAsync(
-            Profile(LoginPath, _settings.LoginRequests, _settings.LoginParallelism),
+            Profile(PageRoutes.Login, _settings.LoginRequests, _settings.LoginParallelism),
             _settings.MaxLoginFailRate);
 
     [Fact]
@@ -48,16 +48,16 @@ public sealed class LoadTests : IDisposable
     [Fact]
     public async Task HealthEndpoint_UnderConcurrentLoad_AllSucceed()
     {
-        var profile = Profile(HealthPath, _settings.HealthRequests, _settings.HealthParallelism);
+        var profile = Profile(PageRoutes.Health, _settings.HealthRequests, _settings.HealthParallelism);
         var failed = await RunLoadAsync(profile);
 
-        Assert.Equal(0, failed);
+        Assert.Equal(NoFailures, failed);
     }
 
     public void Dispose() => _httpClient.Dispose();
 
     private static double FailRate(int requests, int failed) =>
-        requests > 0 ? (double)failed / requests : 0.0;
+        requests > 0 ? (double)failed / requests : NoFailRate;
 
     private LoadProfile Profile(string path, int requests, int parallelism) =>
         new(path, Math.Min(requests * _settings.RequestScale, _settings.MaxRequests), parallelism);
@@ -74,7 +74,7 @@ public sealed class LoadTests : IDisposable
 
     private async Task<int> RunLoadAsync(LoadProfile profile)
     {
-        var failed = 0;
+        var failed = NoFailures;
 
         await Parallel.ForEachAsync(
             Enumerable.Range(0, profile.Requests),

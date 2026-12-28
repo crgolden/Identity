@@ -227,7 +227,7 @@ public class ClaimsTests
         var model = new Claims(rm.Object) { Resources = [new Claims.ClaimInputModel { Type = ClaimType, Value = ClaimValue }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(role.Id.ToString(), 0);
+        var result = await model.OnPostRemoveRowAsync(role.Id.ToString(), TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -243,7 +243,7 @@ public class ClaimsTests
         var model = new Claims(rm.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingUserId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingUserId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

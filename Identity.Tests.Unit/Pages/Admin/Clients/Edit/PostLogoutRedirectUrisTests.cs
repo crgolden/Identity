@@ -63,7 +63,7 @@ public class PostLogoutRedirectUrisTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new PostLogoutRedirectUris(ctx.Object)
         {
             Resources = [new ClientPostLogoutRedirectUri { Id = 0, PostLogoutRedirectUri = PostedUri }],
@@ -104,7 +104,7 @@ public class PostLogoutRedirectUrisTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new PostLogoutRedirectUris(ctx.Object) { Resources = [] };
 
         // Act
@@ -123,7 +123,7 @@ public class PostLogoutRedirectUrisTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([client]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.Clients).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new PostLogoutRedirectUris(ctx.Object)
         {
             Resources = [new ClientPostLogoutRedirectUri { Id = ExistingEntityId, PostLogoutRedirectUri = PostedUri }],
@@ -181,7 +181,7 @@ public class PostLogoutRedirectUrisTests
         var model = new PostLogoutRedirectUris(ctx.Object) { Resources = [new ClientPostLogoutRedirectUri { Id = ExistingEntityId, PostLogoutRedirectUri = ExistingUri }] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(ExistingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<PageResult>(result);
@@ -198,7 +198,7 @@ public class PostLogoutRedirectUrisTests
         var model = new PostLogoutRedirectUris(ctx.Object) { Resources = [] };
 
         // Act
-        var result = await model.OnPostRemoveRowAsync(MissingEntityId, 0);
+        var result = await model.OnPostRemoveRowAsync(MissingEntityId, TestValues.FirstRowIndex);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

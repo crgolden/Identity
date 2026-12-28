@@ -11,7 +11,7 @@
 
     function passesClientValidation() {
         const jQuery = window.jQuery;
-        if (!jQuery?.(form).data("validator")) {
+        if (!jQuery?.(form).data().validator) {
             return true;
         }
 

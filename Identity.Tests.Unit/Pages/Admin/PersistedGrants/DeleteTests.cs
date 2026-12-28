@@ -60,7 +60,7 @@ public class DeleteTests
         mockSet.Setup(s => s.Remove(grant)).Returns(MockDbSetHelper.DetachedEntry<PersistedGrant>());
         var ctx = new Mock<IPersistedGrantDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.PersistedGrants).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Delete(ctx.Object);
 
         // Act

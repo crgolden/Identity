@@ -2,10 +2,10 @@ namespace Identity.Tests.Integration;
 
 using System.Collections;
 using System.Reflection;
+using Duende.IdentityServer;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Duende.IdentityServer.EntityFramework.Stores;
 using Duende.IdentityServer.Stores;
-using Identity.Tests.E2E.Infrastructure;
 using Identity.Tests.Integration.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -123,7 +123,7 @@ public sealed class SingleQueryClientStoreTests(IntegrationFixture fixture)
         {
             ClientId = clientId,
             ClientName = Generated.NewDisplayName(),
-            ProtocolType = OidcStandardConstants.OidcProtocol,
+            ProtocolType = IdentityServerConstants.ProtocolTypes.OpenIdConnect,
             AllowedCorsOrigins = Rows(rowsPerCollection, () => new ClientCorsOrigin { Origin = Generated.NewToken() }),
             AllowedGrantTypes = Rows(rowsPerCollection, () => new ClientGrantType { GrantType = Generated.NewToken() }),
             AllowedScopes = Rows(rowsPerCollection, () => new ClientScope { Scope = Generated.NewToken() }),

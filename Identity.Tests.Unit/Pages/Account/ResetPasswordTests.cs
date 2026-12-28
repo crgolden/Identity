@@ -282,9 +282,7 @@ public class ResetPasswordTests
         // Assert
         Assert.IsType<PageResult>(actionResult);
         Assert.False(model.ModelState.IsValid);
-        var entry = model.ModelState[string.Empty];
-        Assert.NotNull(entry);
-        var actualMessages = entry.Errors.Select(e => e.ErrorMessage).ToArray();
+        var actualMessages = model.ModelState.Root.Errors.Select(e => e.ErrorMessage).ToArray();
         Assert.Contains(firstError, actualMessages);
         Assert.Contains(secondError, actualMessages);
         userManagerMock.Verify(um => um.FindByEmailAsync(resettingEmail), Times.Once);

@@ -11,7 +11,7 @@ using static Identity.Tests.Unit.PropertyBased.PasswordFixtureConstants;
 public sealed class PasswordHashingTests
 {
     private readonly PasswordHasher<IdentityUser<Guid>> _hasher = new(
-        Options.Create(new PasswordHasherOptions { IterationCount = 1 }));
+        Options.Create(new PasswordHasherOptions { IterationCount = TestValues.FastestHashIterationCount }));
 
     [Fact]
     public void HashPassword_ThenVerify_AlwaysSucceeds()

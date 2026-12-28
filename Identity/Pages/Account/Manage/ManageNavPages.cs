@@ -4,31 +4,31 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 public static class ManageNavPages
 {
+    public const string Index = "Index";
+
+    public const string Email = "Email";
+
+    public const string ChangePassword = "ChangePassword";
+
+    public const string DownloadPersonalData = "DownloadPersonalData";
+
+    public const string DeletePersonalData = "DeletePersonalData";
+
+    public const string ExternalLogins = "ExternalLogins";
+
+    public const string PersonalData = "PersonalData";
+
+    public const string TwoFactorAuthentication = "TwoFactorAuthentication";
+
+    public const string Passkeys = "Passkeys";
+
+    public const string Grants = "Grants";
+
     internal const string ActivePageViewDataKey = "ActivePage";
 
     internal const string ActiveNavClass = "active";
 
     internal const char WindowsDirectorySeparator = '\\';
-
-    public static string Index => "Index";
-
-    public static string Email => "Email";
-
-    public static string ChangePassword => "ChangePassword";
-
-    public static string DownloadPersonalData => "DownloadPersonalData";
-
-    public static string DeletePersonalData => "DeletePersonalData";
-
-    public static string ExternalLogins => "ExternalLogins";
-
-    public static string PersonalData => "PersonalData";
-
-    public static string TwoFactorAuthentication => "TwoFactorAuthentication";
-
-    public static string Passkeys => "Passkeys";
-
-    public static string Grants => "Grants";
 
     public static string? PageNavClass(ViewContext? viewContext, string page)
     {

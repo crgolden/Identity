@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 [Trait("Category", "Unit")]
 public class ApplicationDbContextTests
 {
+    private const int SingleColumnIndexWidth = 1;
+
     public static TheoryData<Type> EntityTypes() => new()
     {
         typeof(Duende.IdentityServer.EntityFramework.Entities.Client),
@@ -152,6 +154,6 @@ public class ApplicationDbContextTests
 
     private static bool HasUniqueIndexOn(IEntityType? entityType, string propertyName) =>
         entityType?.GetIndexes().Any(index => index.IsUnique
-            && index.Properties.Count == 1
+            && index.Properties.Count == SingleColumnIndexWidth
             && string.Equals(index.Properties[0].Name, propertyName, StringComparison.Ordinal)) == true;
 }

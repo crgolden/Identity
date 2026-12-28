@@ -10,6 +10,10 @@ public sealed class ReCAPTCHAService : ICAPTCHAService
 
     internal const string SiteverifyScoreFieldName = "score";
 
+    internal const string SiteverifySecretFieldName = "secret";
+
+    internal const string SiteverifyTokenFieldName = "response";
+
     private readonly HttpClient _httpClient;
     private readonly ReCAPTCHAOptions _options;
 
@@ -33,26 +37,26 @@ public sealed class ReCAPTCHAService : ICAPTCHAService
     {
         if (IsNullOrWhiteSpace(token) || IsNullOrWhiteSpace(_options.SecretKey))
         {
-            return 0m;
+            return decimal.Zero;
         }
 
         var content = new FormUrlEncodedContent(
         [
-            new KeyValuePair<string, string>("secret", _options.SecretKey),
-            new KeyValuePair<string, string>("response", token)
+            new KeyValuePair<string, string>(SiteverifySecretFieldName, _options.SecretKey),
+            new KeyValuePair<string, string>(SiteverifyTokenFieldName, token)
         ]);
 
         var response = await _httpClient.PostAsync(_options.VerifyEndpoint, content, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {
-            return 0m;
+            return decimal.Zero;
         }
 
         var result = await response.Content.ReadFromJsonAsync<RecaptchaResponse>(cancellationToken);
         if (result is null || !result.Success)
         {
-            return 0m;
+            return decimal.Zero;
         }
 
         return result.Score;

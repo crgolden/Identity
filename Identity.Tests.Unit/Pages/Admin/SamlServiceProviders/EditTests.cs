@@ -63,7 +63,7 @@ public class EditTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([sp]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.SamlServiceProviders).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Edit(ctx.Object) { SamlServiceProvider = new SamlServiceProvider { EntityId = UpdatedEntityId, Enabled = true } };
 
         // Act

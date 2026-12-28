@@ -10,8 +10,6 @@ internal sealed record SyntheticAccount(
     string UserHandle,
     string PrivateKey)
 {
-    private const string LoginPath = PageRoutes.Login;
-
     public static SyntheticAccount Resolve(int slot)
     {
         var credentialName = $"{CredentialVariablePrefix}{slot}";
@@ -40,7 +38,7 @@ internal sealed record SyntheticAccount(
     public async Task SignInAsync(IPage page)
     {
         await SeedPasskeyAsync(page);
-        await page.GotoAsync($"{LoginPath}{ReturnToRootQuery}");
+        await page.GotoAsync($"{PageRoutes.Login}{ReturnToRootQuery}");
         await page.WaitForURLAsync(url => !IsLoginPath(url));
     }
 
@@ -53,7 +51,7 @@ internal sealed record SyntheticAccount(
     private static long MonotonicSignCountSeed() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
     private static bool IsLoginPath(string url) =>
-        new Uri(url).AbsolutePath.StartsWith(LoginPath, StringComparison.OrdinalIgnoreCase);
+        new Uri(url).AbsolutePath.StartsWith(PageRoutes.Login, StringComparison.OrdinalIgnoreCase);
 
     private static string RequiredField(JsonElement root, string name, string envName)
     {

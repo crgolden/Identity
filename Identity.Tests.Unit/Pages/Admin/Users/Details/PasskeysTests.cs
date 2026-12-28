@@ -52,7 +52,7 @@ public class PasskeysTests
             credentialId: Generated.NewCredentialIdBytes(),
             publicKey: Generated.NewPublicKeyBytes(),
             createdAt: DateTimeOffset.UnixEpoch,
-            signCount: 0,
+            signCount: TestValues.NeverUsedSignCount,
             transports: null,
             isUserVerified: false,
             isBackupEligible: false,

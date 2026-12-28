@@ -3,8 +3,10 @@ namespace Identity.Tests.E2E.Infrastructure;
 using System.Globalization;
 using System.Net;
 using Azure.Messaging.ServiceBus;
+using Duende.IdentityServer.Services;
 using Identity.Avatar;
 using Identity.CAPTCHA;
+using Identity.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -22,6 +24,10 @@ using Microsoft.Extensions.Logging;
 
 public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Program>
 {
+    private const int AnyFreePort = 0;
+    private const int FastestHashIterationCount = 1;
+    private const int MoreRequestsThanAnyTestRunSends = 1_000_000;
+
     private static readonly string NeverDialledServiceBusConnectionString = BuildNeverDialledServiceBusConnectionString();
 
     private IHost? _kestrelHost;
@@ -31,6 +37,10 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
     public EmailCaptureSender EmailCapture { get; } = new();
 
     public RecordingCommandInterceptor Commands { get; } = new();
+
+    public RecordingEventSink SecurityEvents { get; } = new();
+
+    public CallerRateLimitOptions CallerRateLimits { get; init; } = new(MoreRequestsThanAnyTestRunSends, MoreRequestsThanAnyTestRunSends);
 
     public string ServerAddress => _serverAddress ?? throw new InvalidOperationException("Server address is not available. Call Factory.CreateClient() first.");
 
@@ -46,7 +56,7 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             throw new InvalidOperationException(_catalogRefusal, entryPointExited);
         }
 
-        builder.ConfigureWebHost(b => b.UseKestrel(o => o.Listen(IPAddress.Loopback, 0, lo => lo.UseHttps())));
+        builder.ConfigureWebHost(b => b.UseKestrel(o => o.Listen(IPAddress.Loopback, AnyFreePort, lo => lo.UseHttps())));
         _kestrelHost = builder.Build();
         _kestrelHost.Start();
 
@@ -56,12 +66,14 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
 
         testHost.Start();
         WaitUntilItsApplicationHasStarted(testHost);
-        return testHost;
+        return new EntryPointStoppedHost(testHost);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseStaticWebAssets();
+        builder.UseSetting($"{nameof(CallerRateLimitOptions)}:{nameof(CallerRateLimitOptions.RequestsPerMinute)}", CallerRateLimits.RequestsPerMinute.ToString(CultureInfo.InvariantCulture));
+        builder.UseSetting($"{nameof(CallerRateLimitOptions)}:{nameof(CallerRateLimitOptions.CredentialRequestsPerMinute)}", CallerRateLimits.CredentialRequestsPerMinute.ToString(CultureInfo.InvariantCulture));
 
         builder.ConfigureAppConfiguration(configBuilder =>
             configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
@@ -99,9 +111,11 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             services.RemoveAll<ICAPTCHAService>();
             services.AddSingleton<ICAPTCHAService, AlwaysPassCAPTCHAService>();
 
-            services.Configure<PasswordHasherOptions>(opts => opts.IterationCount = 1);
+            services.Configure<PasswordHasherOptions>(opts => opts.IterationCount = FastestHashIterationCount);
 
             services.ConfigureDbContext<ApplicationDbContext>(options => options.AddInterceptors(Commands));
+
+            services.Replace(ServiceDescriptor.Singleton<IEventSink>(SecurityEvents));
 
             services.Replace(ServiceDescriptor.Singleton<IAuthenticationSchemeProvider, FakeGoogleSchemeProvider>());
         });

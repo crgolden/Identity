@@ -61,7 +61,7 @@ public class IndexTests
         var mockSet = MockDbSetHelper.BuildMockDbSet([resource]);
         var ctx = new Mock<IConfigurationDbContext>(MockBehavior.Strict);
         ctx.Setup(c => c.ApiResources).Returns(mockSet.Object);
-        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(1);
+        ctx.Setup(c => c.SaveChangesAsync()).ReturnsAsync(TestValues.SavedRowCount);
         var model = new Index(ctx.Object) { Resource = new ApiResource { Name = UpdatedResourceName, DisplayName = Generated.NewClientName() } };
 
         // Act

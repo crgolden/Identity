@@ -1,1 +1,1 @@
-() => Boolean(window.jQuery) && window.jQuery('#account').data('validator') !== undefined
+() => Boolean(window.jQuery) && window.jQuery('#account').data()?.validator !== undefined

@@ -3,6 +3,7 @@ namespace Identity.Tests.Unit;
 using Azure.Messaging.ServiceBus;
 using Duende.IdentityServer.Services;
 using Duende.IdentityServer.Stores;
+using Identity.Auditing;
 using Identity.Avatar;
 using Identity.CAPTCHA;
 using Identity.Pages;
@@ -444,6 +445,56 @@ public sealed class ConstructorNullGuardTests : IDisposable
 
         // Act
         var result = ConstructorGuard.Construct<AvatarProfileService>([userManager, claimsFactory, null]);
+
+        // Assert
+        var argumentNull = Assert.IsType<ArgumentNullException>(result.Thrown);
+        Assert.Equal(result.ExpectedParamName, argumentNull.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullInner_AuditedTokenCreation_ThrowsArgumentNullException()
+    {
+        // Act
+        var result = ConstructorGuard.Construct<AuditedTokenCreation>([null, _harness.Telemetry]);
+
+        // Assert
+        var argumentNull = Assert.IsType<ArgumentNullException>(result.Thrown);
+        Assert.Equal(result.ExpectedParamName, argumentNull.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullTelemetry_AuditedTokenCreation_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var inner = Mock.Of<ITokenCreationService>(MockBehavior.Strict);
+
+        // Act
+        var result = ConstructorGuard.Construct<AuditedTokenCreation>([inner, null]);
+
+        // Assert
+        var argumentNull = Assert.IsType<ArgumentNullException>(result.Thrown);
+        Assert.Equal(result.ExpectedParamName, argumentNull.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullEvents_PrivilegedPageAudit_ThrowsArgumentNullException()
+    {
+        // Act
+        var result = ConstructorGuard.Construct<PrivilegedPageAudit>([null, _harness.Telemetry]);
+
+        // Assert
+        var argumentNull = Assert.IsType<ArgumentNullException>(result.Thrown);
+        Assert.Equal(result.ExpectedParamName, argumentNull.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullTelemetry_PrivilegedPageAudit_ThrowsArgumentNullException()
+    {
+        // Arrange
+        var events = Mock.Of<IEventService>(MockBehavior.Strict);
+
+        // Act
+        var result = ConstructorGuard.Construct<PrivilegedPageAudit>([events, null]);
 
         // Assert
         var argumentNull = Assert.IsType<ArgumentNullException>(result.Thrown);

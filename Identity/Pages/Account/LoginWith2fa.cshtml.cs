@@ -78,12 +78,12 @@ public class LoginWith2fa : PageModel
     public class InputModel
     {
         [Required]
-        [StringLength(7, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(InputRules.LongestAuthenticatorCode, ErrorMessage = InputRules.LengthMessage, MinimumLength = InputRules.ShortestAuthenticatorCode)]
         [DataType(DataType.Text)]
-        [Display(Name = "Authenticator code")]
+        [Display(Name = InputLabels.AuthenticatorCode)]
         public string? TwoFactorCode { get; set; }
 
-        [Display(Name = "Remember this machine")]
+        [Display(Name = InputLabels.RememberMachine)]
         public bool RememberMachine { get; set; }
     }
 }

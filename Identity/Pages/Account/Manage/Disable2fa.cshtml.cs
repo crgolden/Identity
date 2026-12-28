@@ -33,7 +33,7 @@ public class Disable2fa : PageModel
 
         if (!await _userManager.GetTwoFactorEnabledAsync(user))
         {
-            throw new InvalidOperationException($"Cannot disable 2FA for user as it's not currently enabled.");
+            throw new InvalidOperationException(TwoFactorNotEnabledMessage);
         }
 
         return Page();
@@ -50,10 +50,10 @@ public class Disable2fa : PageModel
         var disable2faResult = await _userManager.SetTwoFactorEnabledAsync(user, false);
         if (!disable2faResult.Succeeded)
         {
-            throw new InvalidOperationException($"Unexpected error occurred disabling 2FA.");
+            throw new InvalidOperationException(DisableFailedMessage);
         }
 
-        StatusMessage = "2fa has been disabled. You can reenable 2fa when you setup an authenticator app";
+        StatusMessage = TwoFactorDisabledMessage;
         return RedirectToPage(PageRoutes.SiblingTwoFactorAuthentication);
     }
 }

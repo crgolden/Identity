@@ -66,10 +66,9 @@ public class ResendEmailConfirmationTests
         Assert.IsType<PageResult>(result);
 
         Assert.True(model.ModelState.ErrorCount > 0);
-        var entry = model.ModelState[string.Empty];
-        Assert.NotNull(entry);
-        Assert.NotEmpty(entry.Errors);
-        Assert.Equal(ResendEmailConfirmation.VerificationEmailSentMessage, entry.Errors[0].ErrorMessage);
+        var formErrors = model.ModelState.Root.Errors;
+        Assert.NotEmpty(formErrors);
+        Assert.Equal(ResendEmailConfirmation.VerificationEmailSentMessage, formErrors[0].ErrorMessage);
 
         mockUserManager.Verify(m => m.FindByEmailAsync(It.Is<string>(s => s == email)), Times.Once);
         senderMock.Verify(s => s.SendMessageAsync(It.IsAny<ServiceBusMessage>(), It.IsAny<CancellationToken>()), Times.Never);

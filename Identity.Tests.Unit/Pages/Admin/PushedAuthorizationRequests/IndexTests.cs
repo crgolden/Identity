@@ -48,7 +48,7 @@ public class IndexTests
             new PushedAuthorizationRequest
             {
                 Id = Generated.NewEntityId(),
-                ExpiresAtUtc = expiringEarlier.AddDays(1),
+                ExpiresAtUtc = expiringEarlier.AddDays(TestValues.DaysBetweenExpiries),
             },
             new PushedAuthorizationRequest { Id = expiringEarlierId, ExpiresAtUtc = expiringEarlier },
         };

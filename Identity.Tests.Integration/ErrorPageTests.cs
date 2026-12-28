@@ -1,5 +1,7 @@
 namespace Identity.Tests.Integration;
 
+using Duende.IdentityModel;
+using Duende.IdentityServer;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Identity.Pages;
 using Identity.Tests.E2E.Infrastructure;
@@ -23,8 +25,8 @@ public sealed class ErrorPageTests(IntegrationFixture fixture)
             OidcStandardConstants.AuthorizeCallbackPath,
             new Dictionary<string, string?>
             {
-                [OidcStandardConstants.ClientIdParameter] = clientId,
-                [OidcStandardConstants.RequestUriParameter] = $"{OidcStandardConstants.PushedAuthorizationRequestUriPrefix}:{unknownRequestReference}",
+                [OidcConstants.AuthorizeRequest.ClientId] = clientId,
+                [OidcConstants.AuthorizeRequest.RequestUri] = $"{IdentityServerConstants.PushedAuthorizationRequestUri}:{unknownRequestReference}",
             });
 
         using var callbackResponse = await client.GetAsync(deadCallback, TestContext.Current.CancellationToken);
@@ -44,11 +46,11 @@ public sealed class ErrorPageTests(IntegrationFixture fixture)
         {
             ClientId = clientId,
             ClientName = Generated.NewClientName(),
-            ProtocolType = OidcStandardConstants.OidcProtocol,
+            ProtocolType = IdentityServerConstants.ProtocolTypes.OpenIdConnect,
             RequireClientSecret = false,
-            AllowedGrantTypes = [new() { GrantType = OidcStandardConstants.AuthorizationCodeGrant }],
+            AllowedGrantTypes = [new() { GrantType = OidcConstants.GrantTypes.AuthorizationCode }],
             RedirectUris = [new() { RedirectUri = $"{redirectOrigin}/{Generated.NewToken()}" }],
-            AllowedScopes = [new() { Scope = OidcStandardConstants.OpenIdScope }],
+            AllowedScopes = [new() { Scope = IdentityServerConstants.StandardScopes.OpenId }],
         });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return clientId;

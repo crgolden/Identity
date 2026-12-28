@@ -1,6 +1,7 @@
 namespace Identity.Tests.Unit.Avatar;
 
 using System.Security.Claims;
+using Duende.IdentityModel;
 using Identity.Avatar;
 using Identity.Tests.Unit.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
@@ -47,7 +48,7 @@ public class AvatarEndpointsTests
         var user = UserWithEmail(Generated.NewEmailAddress());
         var avatarService = new Mock<IAvatarService>(MockBehavior.Strict);
         avatarService.Setup(x => x.IsOwnComputedUrl(googlePhotoUrl)).Returns(false);
-        var userManager = UserManagerFor(user, [new Claim(AvatarProfileService.PictureClaimType, googlePhotoUrl)]);
+        var userManager = UserManagerFor(user, [new Claim(JwtClaimTypes.Picture, googlePhotoUrl)]);
 
         // Act
         var result = await AvatarEndpoints.GetAvatarAsync(
@@ -78,7 +79,7 @@ public class AvatarEndpointsTests
         avatarService
             .Setup(x => x.GetAvatarUrlAsync(emailAddress, It.IsAny<CancellationToken>()))
             .ReturnsAsync(computed);
-        var userManager = UserManagerFor(user, [new Claim(AvatarProfileService.PictureClaimType, scriptUrl)]);
+        var userManager = UserManagerFor(user, [new Claim(JwtClaimTypes.Picture, scriptUrl)]);
 
         // Act
         var result = await AvatarEndpoints.GetAvatarAsync(
@@ -132,7 +133,7 @@ public class AvatarEndpointsTests
         avatarService
             .Setup(x => x.GetAvatarUrlAsync(emailAddress, It.IsAny<CancellationToken>()))
             .ReturnsAsync(computed);
-        var userManager = UserManagerFor(user, [new Claim(AvatarProfileService.PictureClaimType, legacyGravatarUrl)]);
+        var userManager = UserManagerFor(user, [new Claim(JwtClaimTypes.Picture, legacyGravatarUrl)]);
 
         // Act
         var result = await AvatarEndpoints.GetAvatarAsync(
@@ -229,7 +230,7 @@ public class AvatarEndpointsTests
         var httpContext = new DefaultHttpContext();
         var avatarService = new Mock<IAvatarService>(MockBehavior.Strict);
         avatarService.Setup(x => x.IsOwnComputedUrl(googlePhotoUrl)).Returns(false);
-        var userManager = UserManagerFor(user, [new Claim(AvatarProfileService.PictureClaimType, googlePhotoUrl)]);
+        var userManager = UserManagerFor(user, [new Claim(JwtClaimTypes.Picture, googlePhotoUrl)]);
 
         // Act
         var result = await AvatarEndpoints.GetAvatarAsync(

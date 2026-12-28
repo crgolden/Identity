@@ -15,8 +15,6 @@ using Moq.Protected;
 public class ReCaptchaServiceTests
 {
     private const string SendAsyncMethodName = nameof(HttpClient.SendAsync);
-    private const string SiteverifySuccessFieldName = ReCAPTCHAService.SiteverifySuccessFieldName;
-    private const string SiteverifyScoreFieldName = ReCAPTCHAService.SiteverifyScoreFieldName;
 
     [Fact]
     public async Task VerifyAsync_NullToken_FailsWithZeroScore()
@@ -183,8 +181,8 @@ public class ReCaptchaServiceTests
         var secretKey = secretKeyConfigured ? Generated.NewRecaptchaSecretKey() : null;
         var json = new JsonObject
         {
-            [SiteverifySuccessFieldName] = success,
-            [SiteverifyScoreFieldName] = responseScore,
+            [ReCAPTCHAService.SiteverifySuccessFieldName] = success,
+            [ReCAPTCHAService.SiteverifyScoreFieldName] = responseScore,
         }.ToJsonString();
 
         var handlerMock = new Mock<HttpMessageHandler>(MockBehavior.Strict);
@@ -215,8 +213,8 @@ public class ReCaptchaServiceTests
     {
         var json = new JsonObject
         {
-            [SiteverifySuccessFieldName] = true,
-            [SiteverifyScoreFieldName] = Generated.NewScoreAtOrAbove(ReCAPTCHAOptions.DefaultScoreThreshold),
+            [ReCAPTCHAService.SiteverifySuccessFieldName] = true,
+            [ReCAPTCHAService.SiteverifyScoreFieldName] = Generated.NewScoreAtOrAbove(ReCAPTCHAOptions.DefaultScoreThreshold),
         }.ToJsonString();
         var handlerMock = new Mock<HttpMessageHandler>(MockBehavior.Strict);
         handlerMock.Protected()

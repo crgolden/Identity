@@ -1,6 +1,7 @@
 namespace Identity.Pages.Account;
 
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Security.Claims;
 using Azure.Messaging.ServiceBus;
 using Duende.IdentityModel;
@@ -18,12 +19,16 @@ public class ExternalLogin : PageModel
     internal const string ExternalLoginPagePath = "/Account/ExternalLogin";
     internal const string CallbackPageHandler = "Callback";
     internal const string RegisterConfirmationPageName = "./RegisterConfirmation";
-    internal const string EmailVerifiedClaimType = JwtClaimTypes.EmailVerified;
     internal const string LoadExternalLoginFailedMessage = "Error loading external login information.";
     internal const string LoadExternalLoginDuringConfirmationFailedMessage =
         "Error loading external login information during confirmation.";
 
     internal const string AccountAlreadyExistsErrorCode = "account-already-exists";
+    internal const string RemoteErrorFormat = "Error from external provider: {0}";
+    internal const string AccountLinkFailedFormat = "Unable to link your {0} account.";
+    internal const string AccountAlreadyExistsFormat =
+        "An account already exists for {0}. " +
+        "Log in with that account, then link your {1} account from the External Logins page.";
 
     private readonly SignInManager<IdentityUser<Guid>> _signInManager;
     private readonly UserManager<IdentityUser<Guid>> _userManager;
@@ -74,7 +79,7 @@ public class ExternalLogin : PageModel
         var returnTo = returnUrl?.OriginalString ?? Url.Content(PageRoutes.ContentRoot);
         if (!IsNullOrWhiteSpace(remoteError))
         {
-            ErrorMessage = $"Error from external provider: {remoteError}";
+            ErrorMessage = Format(CultureInfo.InvariantCulture, RemoteErrorFormat, remoteError);
             return RedirectToPage(LoginPageName, new { ReturnUrl = returnTo });
         }
 
@@ -115,7 +120,7 @@ public class ExternalLogin : PageModel
         var user = new IdentityUser<Guid>();
         await _userStore.SetUserNameAsync(user, externalEmail, HttpContext.RequestAborted);
         await _emailStore.SetEmailAsync(user, externalEmail, HttpContext.RequestAborted);
-        if (bool.TryParse(info.Principal.FindFirstValue(EmailVerifiedClaimType), out var emailVerified) && emailVerified)
+        if (bool.TryParse(info.Principal.FindFirstValue(JwtClaimTypes.EmailVerified), out var emailVerified) && emailVerified)
         {
             await _emailStore.SetEmailConfirmedAsync(user, true, HttpContext.RequestAborted);
         }
@@ -133,7 +138,7 @@ public class ExternalLogin : PageModel
             return redirect;
         }
 
-        ErrorMessage = $"Unable to link your {info.ProviderDisplayName} account.";
+        ErrorMessage = Format(CultureInfo.InvariantCulture, AccountLinkFailedFormat, info.ProviderDisplayName);
         return RedirectToPage(LoginPageName, new { ReturnUrl = returnTo });
     }
 
@@ -182,8 +187,7 @@ public class ExternalLogin : PageModel
     }
 
     internal static string AccountAlreadyExistsMessage(string email, string? providerDisplayName) =>
-        $"An account already exists for {email}. " +
-        $"Log in with that account, then link your {providerDisplayName} account from the External Logins page.";
+        Format(CultureInfo.InvariantCulture, AccountAlreadyExistsFormat, email, providerDisplayName);
 
     private async Task<IActionResult?> CompleteExternalRegistrationAsync(
         IdentityUser<Guid> user,

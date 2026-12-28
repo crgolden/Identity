@@ -1,10 +1,20 @@
 namespace Identity.Tests.Unit.Logging;
 
-using System.Text;
+using System.Collections.Specialized;
+using System.Reflection;
+using System.Security.Claims;
 using Duende.IdentityServer.Configuration;
+using Duende.IdentityServer.Hosting;
+using Duende.IdentityServer.ResponseHandling;
+using Duende.IdentityServer.Services;
+using Duende.IdentityServer.Stores;
+using Duende.IdentityServer.Validation;
 using global::Identity.Logging;
 using Identity.Tests.Unit.Infrastructure;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Moq;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -22,7 +32,7 @@ public class DuendeAuthorizeNoticeTests
     public void IsRequestValidationNotice_DropsTheNoticeFromEachAuthorizeEndpoint(string sourceContext)
     {
         // Act
-        var reachedTheSink = WriteThroughFilter(sourceContext, LogRequestValidationNotice);
+        var reachedTheSink = LogThroughFilter(sourceContext, DuendeAuthorizeNotice.RequestValidationFailedMessage);
 
         // Assert
         Assert.Empty(reachedTheSink);
@@ -36,7 +46,7 @@ public class DuendeAuthorizeNoticeTests
         var otherMessage = Generated.NewValidationMessage();
 
         // Act
-        var reachedTheSink = WriteThroughFilter(sourceContext, logger => logger.Log(LogLevel.Error, "{Message}", otherMessage));
+        var reachedTheSink = LogThroughFilter(sourceContext, otherMessage);
 
         // Assert
         Assert.Single(reachedTheSink);
@@ -49,7 +59,7 @@ public class DuendeAuthorizeNoticeTests
         var otherSourceContext = Generated.NewToken();
 
         // Act
-        var reachedTheSink = WriteThroughFilter(otherSourceContext, LogRequestValidationNotice);
+        var reachedTheSink = LogThroughFilter(otherSourceContext, DuendeAuthorizeNotice.RequestValidationFailedMessage);
 
         // Assert
         Assert.Single(reachedTheSink);
@@ -70,24 +80,52 @@ public class DuendeAuthorizeNoticeTests
     }
 
     [Fact]
-    public void TheShippedIdentityServerAssembly_StillLogsTheDroppedMessage()
+    public async Task TheShippedAuthorizeEndpoint_LogsTheDroppedNoticeWhenItRefusesARequest()
     {
         // Arrange
-        var identityServer = typeof(IdentityServerOptions).Assembly;
-        var messageBytes = Encoding.Unicode.GetBytes(DuendeAuthorizeNotice.RequestValidationFailedMessage);
+        var refusal = new AuthorizeRequestValidationResult(
+            new ValidatedAuthorizeRequest { Raw = [] },
+            Generated.NewToken(),
+            Generated.NewToken());
+        var validator = new Mock<IAuthorizeRequestValidator>();
+        validator
+            .Setup(x => x.ValidateAsync(It.IsAny<NameValueCollection>(), It.IsAny<CancellationToken>(), It.IsAny<ClaimsPrincipal?>()))
+            .ReturnsAsync(refusal);
+        var sink = new CapturingSink();
+        await using var services = new ServiceCollection()
+            .AddLogging(loggingBuilder => loggingBuilder
+                .AddSerilog(new LoggerConfiguration().WriteTo.Sink(sink).CreateLogger(), dispose: true))
+            .AddSingleton(new IdentityServerOptions())
+            .AddSingleton(validator.Object)
+            .AddSingleton(Mock.Of<IEventService>())
+            .AddSingleton(Mock.Of<IUserSession>())
+            .AddSingleton(Mock.Of<IConsentMessageStore>())
+            .AddSingleton(Mock.Of<IAuthorizeInteractionResponseGenerator>())
+            .AddSingleton(Mock.Of<IAuthorizeResponseGenerator>())
+            .BuildServiceProvider();
+        var endpointType = typeof(IdentityServerOptions).Assembly
+            .GetType(DuendeAuthorizeNotice.AuthorizeEndpointSourceContext, throwOnError: true);
+        Assert.NotNull(endpointType);
+        var endpoint = Assert.IsType<IEndpointHandler>(
+            ActivatorUtilities.CreateInstance(services, endpointType),
+            exactMatch: false);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Get;
 
         // Act
-        var position = File.ReadAllBytes(identityServer.Location).AsSpan().IndexOf(messageBytes);
+        await endpoint.ProcessAsync(httpContext);
 
         // Assert
-        Assert.True(position >= 0, $"{identityServer.Location} no longer carries the message the authorize-notice filter drops.");
+        Assert.Single(sink.Events, DuendeAuthorizeNotice.IsRequestValidationNotice);
     }
 
-    private static void LogRequestValidationNotice(Microsoft.Extensions.Logging.ILogger logger) =>
-        logger.Log(LogLevel.Error, DuendeAuthorizeNotice.RequestValidationFailedMessage);
-
-    private static IReadOnlyList<LogEvent> WriteThroughFilter(string sourceContext, Action<Microsoft.Extensions.Logging.ILogger> write)
+    private static IReadOnlyList<LogEvent> LogThroughFilter(string sourceContext, string message)
     {
+        var endpointError = typeof(IdentityServerOptions).Assembly
+            .GetType(DuendeEndpointLogConstants.LogTypeName, throwOnError: true)?
+            .GetMethod(DuendeEndpointLogConstants.EndpointErrorMethodName, BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.NotNull(endpointError);
+
         var sink = new CapturingSink();
         using (var loggerFactory = LoggerFactory.Create(loggingBuilder => loggingBuilder
                    .AddSerilog(
@@ -97,7 +135,7 @@ public class DuendeAuthorizeNoticeTests
                            .CreateLogger(),
                        dispose: true)))
         {
-            write(loggerFactory.CreateLogger(sourceContext));
+            endpointError.Invoke(null, [loggerFactory.CreateLogger(sourceContext), message]);
         }
 
         return sink.Events;

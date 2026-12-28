@@ -46,7 +46,7 @@ public class IndexTests
         var data = new[]
         {
             new SamlLogoutSession { Id = Generated.NewEntityId(), ExpiresAtUtc = expiringEarlier },
-            new SamlLogoutSession { Id = expiringLaterId, ExpiresAtUtc = expiringEarlier.AddDays(1) },
+            new SamlLogoutSession { Id = expiringLaterId, ExpiresAtUtc = expiringEarlier.AddDays(TestValues.DaysBetweenExpiries) },
         };
         var mockSet = MockDbSetHelper.BuildMockDbSet(data);
         var ctx = new Mock<IPersistedGrantDbContext>(MockBehavior.Strict);

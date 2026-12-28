@@ -8,8 +8,6 @@ using Microsoft.AspNetCore.Identity;
 
 public class AvatarProfileService : ProfileService<IdentityUser<Guid>>
 {
-    internal const string PictureClaimType = JwtClaimTypes.Picture;
-
     private readonly IAvatarService _avatarService;
 
     public AvatarProfileService(
@@ -27,20 +25,20 @@ public class AvatarProfileService : ProfileService<IdentityUser<Guid>>
         var principal = await GetUserClaimsAsync(user);
         var claims = principal.Claims.ToList();
 
-        var pictureRequested = context.RequestedClaimTypes.Contains(PictureClaimType, StringComparer.Ordinal);
+        var pictureRequested = context.RequestedClaimTypes.Contains(JwtClaimTypes.Picture, StringComparer.Ordinal);
         var storedPicture = claims.Find(
-            claim => string.Equals(claim.Type, PictureClaimType, StringComparison.Ordinal)
+            claim => string.Equals(claim.Type, JwtClaimTypes.Picture, StringComparison.Ordinal)
                 && !_avatarService.IsOwnComputedUrl(claim.Value));
 
         if (pictureRequested && storedPicture is null && (user.Email ?? user.UserName) is { Length: > 0 } identifier)
         {
             claims.RemoveAll(
-                claim => string.Equals(claim.Type, PictureClaimType, StringComparison.Ordinal));
+                claim => string.Equals(claim.Type, JwtClaimTypes.Picture, StringComparison.Ordinal));
 
             var avatarUrl = await _avatarService.GetAvatarUrlAsync(identifier);
             if (avatarUrl is not null)
             {
-                claims.Add(new Claim(PictureClaimType, avatarUrl.AbsoluteUri));
+                claims.Add(new Claim(JwtClaimTypes.Picture, avatarUrl.AbsoluteUri));
             }
         }
 

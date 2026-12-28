@@ -1,5 +1,7 @@
 namespace Identity.Tests.E2E.Infrastructure;
 
+using Duende.IdentityModel;
+using Duende.IdentityServer;
 using Duende.IdentityServer.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,15 +16,15 @@ public sealed class TestClientHelper(PlaywrightFixture fixture)
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var openidResource = await db.IdentityResources.FirstOrDefaultAsync(
-            r => r.Name == OidcStandardConstants.OpenIdScope);
+            r => r.Name == IdentityServerConstants.StandardScopes.OpenId);
         if (openidResource == null)
         {
             db.IdentityResources.Add(new IdentityResource
             {
-                Name = OidcStandardConstants.OpenIdScope,
+                Name = IdentityServerConstants.StandardScopes.OpenId,
                 DisplayName = Generated.NewDisplayName(),
                 Required = false,
-                UserClaims = [new() { Type = OidcStandardConstants.SubjectClaim }],
+                UserClaims = [new() { Type = JwtClaimTypes.Subject }],
             });
         }
         else if (openidResource.Required)
@@ -30,16 +32,16 @@ public sealed class TestClientHelper(PlaywrightFixture fixture)
             openidResource.Required = false;
         }
 
-        if (!await db.IdentityResources.AnyAsync(r => r.Name == OidcStandardConstants.ProfileScope))
+        if (!await db.IdentityResources.AnyAsync(r => r.Name == IdentityServerConstants.StandardScopes.Profile))
         {
             db.IdentityResources.Add(new IdentityResource
             {
-                Name = OidcStandardConstants.ProfileScope,
+                Name = IdentityServerConstants.StandardScopes.Profile,
                 DisplayName = Generated.NewDisplayName(),
                 UserClaims =
                 [
-                    new() { Type = OidcStandardConstants.NameClaim },
-                    new() { Type = OidcStandardConstants.EmailClaim },
+                    new() { Type = JwtClaimTypes.Name },
+                    new() { Type = JwtClaimTypes.Email },
                 ],
             });
         }
@@ -48,13 +50,13 @@ public sealed class TestClientHelper(PlaywrightFixture fixture)
         {
             ClientId = clientId,
             ClientName = Generated.NewDisplayName(),
-            ProtocolType = OidcStandardConstants.OidcProtocol,
+            ProtocolType = IdentityServerConstants.ProtocolTypes.OpenIdConnect,
             RequireConsent = true,
             RequireClientSecret = false,
             RequirePkce = false,
-            AllowedGrantTypes = [new() { GrantType = OidcStandardConstants.AuthorizationCodeGrant }],
+            AllowedGrantTypes = [new() { GrantType = OidcConstants.GrantTypes.AuthorizationCode }],
             RedirectUris = [new() { RedirectUri = OidcStandardConstants.LoopbackRedirectUri }],
-            AllowedScopes = [new() { Scope = OidcStandardConstants.OpenIdScope }],
+            AllowedScopes = [new() { Scope = IdentityServerConstants.StandardScopes.OpenId }],
         });
 
         await db.SaveChangesAsync();

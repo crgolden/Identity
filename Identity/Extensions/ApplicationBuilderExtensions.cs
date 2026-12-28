@@ -1,8 +1,10 @@
 namespace Identity.Extensions;
 
+using System.Diagnostics;
 using System.Net.Mime;
 using System.Security.Claims;
 using Duende.IdentityModel;
+using Identity.Auditing;
 using Microsoft.Net.Http.Headers;
 using Serilog.Context;
 
@@ -54,6 +56,17 @@ public static class ApplicationBuilderExtensions
         return applicationBuilder.Use((context, next) =>
         {
             context.Response.OnStarting(static state => ApplyHeaders((HttpContext)state), context);
+            return next(context);
+        });
+    }
+
+    public static IApplicationBuilder UseCallerTrace(this IApplicationBuilder? applicationBuilder)
+    {
+        ThrowIfNull(applicationBuilder);
+
+        return applicationBuilder.Use((context, next) =>
+        {
+            Activity.Current?.SetTag(PrivilegedPageAudit.UserTagName, context.User.FindFirstValue(JwtClaimTypes.Subject));
             return next(context);
         });
     }

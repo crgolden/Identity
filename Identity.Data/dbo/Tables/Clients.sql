@@ -52,6 +52,7 @@
     [NonEditable]                           BIT             NOT NULL,
     [PushedAuthorizationLifetime]           INT             NULL,
     [RequirePushedAuthorization]            BIT             NOT NULL,
+    [MaxPrivateKeyJwtLifetime]              INT             NULL,
     CONSTRAINT [PK_Clients] PRIMARY KEY CLUSTERED ([Id] ASC)
 );
 

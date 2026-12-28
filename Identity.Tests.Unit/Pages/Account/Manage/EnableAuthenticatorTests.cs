@@ -15,6 +15,8 @@ using Moq;
 [Trait("Category", "Unit")]
 public class EnableAuthenticatorTests
 {
+    private const int NoRecoveryCodes = 0;
+
     private static readonly string AuthenticatorKey = Generated.NewAuthenticatorKey();
 
     private static readonly IOptions<AuthenticatorOptions> IssuerOptions = Options.Create(new AuthenticatorOptions(Generated.NewDisplayName()));
@@ -137,7 +139,7 @@ public class EnableAuthenticatorTests
             Generated.NewRecoveryCode()
         };
         var userManagerMock = MockUserManagerForVerifiedAuthenticator(
-            existingRecoveryCount: 0,
+            existingRecoveryCount: NoRecoveryCodes,
             freshlyGeneratedCodes);
 
         var model = new EnableAuthenticator(userManagerMock.Object, UrlEncoder.Default, IssuerOptions)
