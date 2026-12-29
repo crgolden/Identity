@@ -5,7 +5,7 @@
     <File Path="ARCHITECTURE.md" />
     <File Path="coverage.settings.xml" />
     <File Path="DESIGN.md" />
-    <File Path="dotnet-tools.json" />
+    <File Path=".config/dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="README.md" />
     <File Path="stryker-config.json" />

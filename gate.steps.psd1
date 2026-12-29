@@ -19,7 +19,7 @@
     Steps       = @(
         @{ Name = 'Install SonarQube Cloud scanner'; Tool = 'dotnet-sonarscanner'; Inputs = @('*') }
         @{ Name = 'Install dotnet-coverage'; Tool = 'dotnet-coverage'; Inputs = @('*') }
-        @{ Name = 'Restore local tools'; Run = @('dotnet', 'tool', 'restore'); Inputs = @('dotnet-tools.json'); Always = $true }
+        @{ Name = 'Restore local tools'; Run = @('dotnet', 'tool', 'restore'); Inputs = @('.config/dotnet-tools.json'); Always = $true }
         @{
             Name   = 'S101 dictionary control'
             Inputs = @('*')
@@ -149,6 +149,8 @@
         @{ Name = 'Deploy database'; Delivery = $true }
         @{ Name = 'Run the app on .NET 11'; Delivery = $true }
         @{ Name = 'Publish the walker build'; Delivery = $true }
+        @{ Name = 'Check the live request limits'; Delivery = $true }
+        @{ Name = 'Record the live limit check'; Delivery = $true }
         @{
             Name     = 'Run Stryker mutation tests'
             Mutation = @{ Folder = 'Identity'; Config = 'stryker-config.json'; Output = 'Identity\StrykerOutput\gate'; Dashboard = $true }

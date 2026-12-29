@@ -603,6 +603,10 @@ The database is always deployed before the application to ensure schema readines
 
 Uploads the build job's `walker.tar.gz` to the `walker` release, replacing the previous one, and records the deployed commit in the release notes. It creates the release when there is none.
 
+### Live limit job (`ubuntu-latest`, after deploy)
+
+Waits for `/health`, reads both caller limits from the App Service settings and runs k6 over each one, then records the result. It fails when the deployed app does not hold a caller to its limit. How the check judges a limit: [TESTING.md § Live limit check](TESTING.md#live-limit-check-identitytestsloadlimitsts).
+
 ### Mutation job (`ubuntu-latest`)
 
 Builds the solution and runs Stryker.NET (`stryker-config.json`), uploading the report as the `stryker-report` artifact. It runs on every push and on pull requests from this repository; a fork's pull request and a Dependabot run skip it.

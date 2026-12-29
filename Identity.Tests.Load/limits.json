@@ -1,0 +1,37 @@
+{
+  "windowsTouched": 2,
+  "otherRequestsPerMinute": 0,
+  "metrics": {
+    "answered": "limit_answered",
+    "refused": "limit_refused",
+    "unexpected": "limit_unexpected",
+    "sentAt": "limit_sent_at"
+  },
+  "options": {
+    "userAgent": "crgolden-synthetic-k6",
+    "scenarios": {
+      "credentials": {
+        "executor": "shared-iterations",
+        "exec": "askForAToken",
+        "vus": 10,
+        "startTime": "0s",
+        "maxDuration": "60s"
+      },
+      "requests": {
+        "executor": "shared-iterations",
+        "exec": "readDiscovery",
+        "vus": 10,
+        "startTime": "75s",
+        "maxDuration": "60s"
+      }
+    },
+    "thresholds": {
+      "limit_refused{scenario:credentials}": ["count>0"],
+      "limit_refused{scenario:requests}": ["count>0"],
+      "limit_unexpected{scenario:credentials}": ["count==0"],
+      "limit_unexpected{scenario:requests}": ["count==0"],
+      "limit_sent_at{scenario:credentials}": ["min>0"],
+      "limit_sent_at{scenario:requests}": ["min>0"]
+    }
+  }
+}

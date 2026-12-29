@@ -522,6 +522,63 @@ jobs:
           gh release edit walker --notes "Built from $env:DEPLOYED_COMMIT"
           exit $LASTEXITCODE
 
+  check-live-limits:
+    name: Check the live request limits
+    runs-on: ubuntu-latest
+    needs: deploy
+    permissions:
+      id-token: write #This is required for requesting the JWT
+      contents: read #This is required for actions/checkout
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Login to Azure
+        uses: azure/login@f5d393ae46f8fde4be8b75f32e3fc50e654ad0ca  # v3.0.1
+        with:
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_4533A76F9560447CBA73C7D19BFDC764 }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_07B3DB796C7C4D409EFADCB306F23869 }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_086A6E19353E42B0AFB0AEE6A7504B9E }}
+
+      - name: Set up k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece  # v1.3.0
+        with:
+          k6-version: '2.4.0'
+
+      - name: Check the live request limits
+        id: check-limits
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+          SETTINGS_FILE: ${{ github.workspace }}/Identity.Tests.Load/limits.json
+          RESULTS_FILE: ${{ runner.temp }}/limit-checks.json
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $app = '--resource-group', $env:AZURE_RESOURCE_GROUP, '--name', $env:AZURE_WEBAPP_NAME, '--output', 'tsv'
+          $env:SITE_URL = "https://$(az webapp show @app --query defaultHostName)"
+          $env:REQUESTS_PER_MINUTE = az webapp config appsettings list @app --query "[?name=='CallerRateLimitOptions__RequestsPerMinute'].value | [0]"
+          $env:CREDENTIAL_REQUESTS_PER_MINUTE = az webapp config appsettings list @app --query "[?name=='CallerRateLimitOptions__CredentialRequestsPerMinute'].value | [0]"
+          if (-not $env:REQUESTS_PER_MINUTE -or -not $env:CREDENTIAL_REQUESTS_PER_MINUTE) { throw 'The App Service has no CallerRateLimitOptions settings.' }
+          Invoke-WebRequest -Uri "$env:SITE_URL/health" -MaximumRetryCount 12 -RetryIntervalSec 10 | Out-Null
+          k6 run --quiet Identity.Tests.Load/limits.ts
+
+      - name: Record the live limit check
+        if: always() && steps.check-limits.outcome != 'skipped'
+        env:
+          PGHOST: ${{ vars.TEST_RESULTS_PGHOST }}
+          PGDATABASE: ${{ vars.TEST_RESULTS_PGDATABASE }}
+          PGUSER: ${{ vars.TEST_RESULTS_PGUSER }}
+          PGSSLMODE: ${{ vars.TEST_RESULTS_PGSSLMODE }}
+          PGPASSWORD: ${{ secrets.TEST_RESULTS_PGPASSWORD }}
+          RESULTS_FILE: ${{ runner.temp }}/limit-checks.json
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $rows = Get-Content -Path $env:RESULTS_FILE -Raw
+          psql --no-psqlrc --set ON_ERROR_STOP=1 --set "app=${{ vars.TEST_RESULTS_APP }}" --set "run_id=$env:GITHUB_RUN_ID" --set "run_attempt=$env:GITHUB_RUN_ATTEMPT" --set "run_url=$env:RUN_URL" --set "rows=$rows" --file Identity.Tests.Load/record-limit-checks.sql
+          exit $LASTEXITCODE
+
   mutation:
     name: Mutation testing
     runs-on: ubuntu-latest

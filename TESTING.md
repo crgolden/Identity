@@ -109,7 +109,7 @@ Four test projects, one layer each:
 - **`Identity.Tests.Unit`** — xUnit page-model / service / API tests (`Category=Unit`); includes property-based (`PropertyBased/`) sub-folder. No Playwright/`Microsoft.AspNetCore.Mvc.Testing` dependency.
 - **`Identity.Tests.E2E`**: browser journeys written as Gherkin features (`Category=E2E`), one folder per slice: `SignIn/`, `Registration/`, `PasswordReset/`, `AccountManagement/`, `TwoFactor/`, `PasskeySignIn/`, `GoogleSignIn/`, `ApplicationConsent/`, `Home/`, `AdminArea/`, `AdminClients/`, `AdminResources/`, `AdminProviders/`, `AdminPeople/`, `AdminGrants/`. Every test here is a journey; a test that drives an endpoint or a service belongs in `Identity.Tests.Integration`.
 - **`Identity.Tests.Integration`**: xunit tests over `HttpClient` and the host's services (`Category=Integration`), with no browser: OIDC discovery (`Oidc/`), `GrantsTests`, `ServerSideSessionsTests`, `PasskeyTests`, `AccessTests` (unauthenticated and non-admin redirects), `SingleQueryClientStoreTests`, `IdentityWebApplicationFactoryTests`, and `Security/` (`AntiforgeryTests`, `ConcurrentLockoutTests`, `PasskeyRequestOptionsTests`). `Infrastructure/AccountSession` signs a client in by posting the login form with its antiforgery token and never follows a redirect, so a test asserts the `Location` path itself.
-- **`Identity.Tests.Load`**: throughput / failure-rate tests using `Parallel.ForEachAsync` + `HttpClient` (`Category=Load`, `LoadTests.cs`); run separately, on `workflow_dispatch` only
+- **`Identity.Tests.Load`**: throughput / failure-rate tests using `Parallel.ForEachAsync` + `HttpClient` (`Category=Load`, `LoadTests.cs`); run separately, on `workflow_dispatch` only. The folder also holds the k6 [live limit check](#live-limit-check-identitytestsloadlimitsts), which runs against the deployed site
 - **`Identity.Tests.E2E`, Walker**: the scheduled synthetic walker (`Category=Walker`, `Synthetic/`), which walks the **deployed** site's menus as a member account and then as an admin. Skips unless `WalkerBaseUrl` is set
 
 **One host fixture, three projects.** `IdentityHostFixture` (in `Identity.Tests.E2E/Infrastructure/`) owns the `IdentityWebApplicationFactory`, the seed and lookup helpers and the database cleanup; `PlaywrightFixture` derives from it and adds the browser, while `IntegrationFixture` and `LoadFixture` derive from it unchanged. Microsoft.Testing.Platform test projects cannot reference one another, so `Identity.Tests.Integration` and `Identity.Tests.Load` compile the host files in through `<Compile Include="..\Identity.Tests.E2E\Infrastructure\..." Link="Host\..." />` rather than a `ProjectReference`; a host file added to the fixture's dependency graph needs a link line in both csproj files.
@@ -186,7 +186,7 @@ openssl cms -decrypt -binary -inform DER -in <folder>/walk.tar.gz.cms -inkey <pr
 `.github/workflows/main_crgolden-identity.yml` runs, on every push and pull request: the
 build with warnings as errors, `jb inspectcode`, the unit tier under `coverlet`, the `.dacpac` to the E2E database,
 the E2E tier with its floor check, the integration tier, and SonarCloud with a check that fails on any open issue.
-The load tier runs on `workflow_dispatch` only, the mutation job on every push and same-repository pull request, and
+The load tier runs on `workflow_dispatch` only, the [live limit check](#live-limit-check-identitytestsloadlimitsts) after every deployment, the mutation job on every push and same-repository pull request, and
 the synthetic walker on its own schedule (`synthetic.yml`). The full step list, and which steps Dependabot skips:
 [ARCHITECTURE.md § CI/CD Pipeline](ARCHITECTURE.md#cicd-pipeline).
 
@@ -1745,6 +1745,19 @@ Load tests use `Parallel.ForEachAsync` + `HttpClient` (self-signed cert ignored)
 
 Every figure is a required key of the `LoadSettings` configuration section, read through the hosted app's `IConfiguration`: `Identity/appsettings.Development.json` locally, `LoadSettings__*` environment variables from repository variables in CI. `RequestScale` multiplies every profile's request count, capped at `MaxRequests`. The `workflow_dispatch` inputs override `RequestScale` and the two fail-rate ceilings for one run; left empty, the repository variable applies.
 
+### Live limit check (`Identity.Tests.Load/limits.ts`)
+
+[k6](https://grafana.com/docs/k6/latest/) checks the request limits on the deployed site after every deployment. It proves what the in-process tests cannot: that the limits in the App Service settings are the ones the running app applies. It reads both limits from those settings, so a changed setting needs no change here. The check's own settings (how many senders, when each scenario starts, the k6 thresholds) are in `limits.json` beside it, which the script opens from the full path in `SETTINGS_FILE`.
+
+| Scenario | Request | Sent |
+|---|---|---|
+| `credentials` | `POST /connect/token` with an empty body | two windows' worth and one more |
+| `requests` | `GET /.well-known/openid-configuration` | two windows' worth and one more, after the first scenario's window has closed |
+
+A limit passes when at least one window's worth of requests is answered, at most two are (a fixed window can turn over once during the check), and every other request gets `429` with a `Retry-After`. The check signs in as nobody and sends no password. `record-limit-checks.sql` writes one row per limit to the `limit_checks` table, pass or fail, and the job then fails if either limit did.
+
+A limit is counted per address, so anything else calling the site from the same address uses up places the check then misses. A GitHub runner has an address of its own. To run the check from a network where something else calls the site, such as an uptime monitor, set `OTHER_REQUESTS_PER_MINUTE` to how many requests a minute that is; unset, the check allows none.
+
 ### Property-Based Tests (`Identity.Tests.Unit/PropertyBased/`)
 
 `[Trait("Category", "Unit")]` — run with the normal unit test suite.
@@ -1768,7 +1781,7 @@ Stryker.NET is configured in `stryker-config.json` with `mutation-level: Advance
 | `Program.cs` | Top-level startup wiring, already excluded from coverage via `sonar.coverage.exclusions` |
 | `SingleQueryClientStore.cs` | Its behavior is the SQL shape of one query (one command for a client and every collection), which only a real SQL Server shows; `SingleQueryClientStoreTests` (Integration) pins it, and a unit test over a fake provider could not fail |
 **Nothing is excluded for being slow.** This is a shared authentication server that is deployed rarely, so a long mutation run costs far less than a defect reaching production. `Pages/Admin/` in particular is the configuration surface of the authorization server: redirect URI and post-logout redirect URI allow-lists, CORS origins, grant types, scopes, and client secrets. A mutant surviving there is the shape of an open redirect or a token-leak path, which makes it the highest-value code in the repo to mutate, not the most skippable.
-**Pin the Stryker version: the score moves with it.** `dotnet-stryker` is pinned in the repo's `dotnet-tools.json`, so the CI `mutation` job (`dotnet tool restore`) and the local gate run the same release. Two releases score identical code and config differently, so an unpinned install lets the gate's number move on someone else's release schedule, with no commit to blame. Bump the pin deliberately and re-derive the thresholds in the same change.
+**Pin the Stryker version: the score moves with it.** `dotnet-stryker` is pinned in the repo's `.config/dotnet-tools.json`, so the CI `mutation` job (`dotnet tool restore`) and the local gate run the same release. Two releases score identical code and config differently, so an unpinned install lets the gate's number move on someone else's release schedule, with no commit to blame. Bump the pin deliberately and re-derive the thresholds in the same change.
 
 **Narrowing the scope trades away the highest-value mutants, so it stays whole.** Excluding `Pages/` cuts the run to a fraction of its time and lowers the score, because the page models are well covered by unit tests. Budget the CI `mutation` job from its own latest duration. Do **not** narrow it with a blanket `!Pages/**`: a mutant that fails to compile there (for example a Razor compiler analyzer the pinned Stryker cannot load) shows as a hang rather than an error, which is another reason the version is pinned.
 
