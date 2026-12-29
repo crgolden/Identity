@@ -570,6 +570,7 @@ jobs:
           PGDATABASE: ${{ vars.TEST_RESULTS_PGDATABASE }}
           PGUSER: ${{ vars.TEST_RESULTS_PGUSER }}
           PGSSLMODE: ${{ vars.TEST_RESULTS_PGSSLMODE }}
+          PGSSLROOTCERT: system
           PGPASSWORD: ${{ secrets.TEST_RESULTS_PGPASSWORD }}
           RESULTS_FILE: ${{ runner.temp }}/limit-checks.json
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
